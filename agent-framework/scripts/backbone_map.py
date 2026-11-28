@@ -10,6 +10,7 @@ the Python extractor for .py and groups by top-level directory.
 Stdlib only and version-independent (no ast module), so the output is byte-identical on Python 3.8 and later.
 Exit codes: 0 in sync or written, 1 stale (--check), 2 usage or input error.
 """
+import importlib
 import json
 import os
 import re
@@ -50,21 +51,21 @@ def load_extractor(name):
     """Returns analyze(text) -> (spans, branches, declares) for an extractor name; None for lines-only."""
     if name == 'lines':
         return None
-    if name == 'python':
-        from backbone_python import analyze_python
-        return analyze_python
-    if name == 'sql':
-        from backbone_sql import analyze_sql
-        return analyze_sql
-    if name == 'csharp':
-        try:
-            from backbone_csharp import analyze_csharp
-        except ImportError:
-            raise UsageError('extractor "csharp" needs the overlay: copy '
-                             'agent-framework/stack-overlays/backbone-csharp/backbone_csharp.py next to '
-                             'backbone_map.py')
-        return analyze_csharp
-    raise UsageError('config: unknown extractor "%s" (use python, sql, csharp or lines)' % name)
+    if not re.match(r'^[a-z][a-z0-9_]*$', name or ''):
+        raise UsageError('config: unknown extractor "%s"' % name)
+    module = 'backbone_' + name
+    try:
+        mod = importlib.import_module(module)
+    except ImportError:
+        raise UsageError('config: unknown extractor "%s": no %s.py next to backbone_map.py '
+                         '(built in: python, sql, lines; overlay: copy e.g. '
+                         'agent-framework/stack-overlays/backbone-csharp/backbone_csharp.py)'
+                         % (name, module))
+    analyze = getattr(mod, 'analyze_' + name, None)
+    if analyze is None:
+        raise UsageError('config: %s.py has no analyze_%s function' % (module, name))
+    return analyze
+
 
 
 # ---------------------------------------------------------------- config

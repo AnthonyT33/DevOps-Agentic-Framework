@@ -37,6 +37,10 @@ B = 0.75
 LOG_FILENAME = ".search_log.jsonl"
 
 
+# Deprecated/superseded entries stay searchable but rank below active ones.
+DEPRECATED_FACTOR = 0.5
+
+
 def tokenize(text):
     return TOKEN_RE.findall(text.lower())
 
@@ -60,6 +64,8 @@ def build_corpus(memory_root):
                 "path": _common.relpath(memory_root, path).replace(os.sep, "/"),
                 "tokens": tokens,
                 "length": len(tokens),
+                "deprecated": fm.get("status") == "deprecated"
+                or (entry_type == "idea" and fm.get("status") == "superseded"),
             }
         )
     return docs
@@ -100,6 +106,8 @@ def bm25_rank(docs, query, top_n):
             numerator = f * (K1 + 1)
             denominator = f + K1 * (1 - B + B * dl / avgdl)
             score += idf[term] * (numerator / denominator)
+        if d.get("deprecated"):
+            score *= DEPRECATED_FACTOR
         if score > 0:
             scored.append((score, d))
 
@@ -165,7 +173,8 @@ def main():
         return 0
 
     for score, d in results:
-        print(f"{score:6.3f}  {d['id']:<32} ({d['type']})  {d['title']}  [{d['path']}]")
+        print(f"{score:6.3f}  {d['id']:<32} ({d['type']})  {d['title']}  [{d['path']}]"
+              + ("  (deprecated)" if d.get("deprecated") else ""))
     return 0
 
 

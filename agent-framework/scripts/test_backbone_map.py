@@ -367,6 +367,13 @@ class ConfigOverrides(Base):
         self.assertEqual(row[1:3], ['3 M', '1'])
         self.assertIn('public class A: M', row[4])
 
+    def test_unknown_extractor_names_the_missing_module(self):
+        self.repo.put('a.zz', 'x\n')
+        self.repo.config({'extensions': {'.zz': 'zig'}})
+        code, _, err = self.repo.run()
+        self.assertEqual(code, 2)
+        self.assertIn('backbone_zig.py', err)
+
 
 class SqlExtractor(Base):
     def test_lists_created_altered_and_dropped_objects(self):

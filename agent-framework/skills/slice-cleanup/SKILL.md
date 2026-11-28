@@ -32,6 +32,12 @@ come from `CLAUDE.md` ("Where state lives") and `.claude/PROJECT.md`. This skill
    session's id can change mid-slice (a resume or restart), and a sweep keyed to the current id silently logs
    "0 new lines" for the subagents dispatched under the earlier one.
    The sweep only fills a local, gitignored log that `stats.py rollup` never reads. Persisting it is step 6.
+5a. **MVP review** (auto). Before step 8, list the open `mvp-core` issues (title, status line, last slice) and
+   pick the next slice by the MVP rule in `CLAUDE.md`: the next step on the `mvp-core` feature furthest from
+   usable, preferring one with no slice yet. A `post-mvp` or `deferred` item qualifies only if it blocks that
+   step, is a privacy, safety or consent bug, or the owner asked; otherwise state why it outranks a feature
+   step. Check that the slice's new issues carry `mvp-core` or `post-mvp`, and that it filed at most one
+   `deferred` issue per feature. Fix labels now.
 5. **Tracker** (auto). Every issue the slice touched is true in their already-merged form: a one-line status on
    the feature issue, and anything that came up but was not the slice's job filed as a comment on the related
    issue or as a new issue (owner actions labeled `owner-action`). Do not keep, or append a slice narrative to, a
@@ -55,7 +61,7 @@ come from `CLAUDE.md` ("Where state lives") and `.claude/PROJECT.md`. This skill
 8. **Hand-off prompt** (last output). Tell the owner to run `/clear`, then give one fenced block they can paste as
    the first message of the next session. Keep it to about 10 lines. It must stand alone, in three parts:
    - the next slice by name, the issue it belongs to, and why it is next (the `## Next slice` section of the PR you
-     just merged, checked against the open issues); if none can start without an owner decision, say so and give the
+     just merged, checked against the `mvp-core` list from step 5a); if none can start without an owner decision, say so and give the
      decision instead,
    - only what the tracker and git cannot show: an owner answer or device check that blocks or shapes the next slice,
      or a one-off instruction for it. Do not list open owner items, deferred issues or lessons from this slice (the next

@@ -123,7 +123,7 @@ backlog items into one.
   to that branch/PR instead of opening a new one for the same chunk of
   work.
 - Every slice PR body ends with a **`## Next slice`** section: the slice you
-  recommend starting next, the issue it belongs to, and why it is next (or
+  recommend starting next (chosen by the MVP rule under "Where state lives"), the issue it belongs to, and why it is next (or
   "none can start without an owner decision: <decision>"). That section, not
   a tracker issue, is how the next session learns where to pick up.
 - Update the status docs (the slice's own issue, `.claude/PROJECT.md` for a
@@ -159,6 +159,20 @@ handover file goes stale in prose; keep state where it can be queried:
   before it knows its task. Standing rules (how agent worktrees are cut, which
   command order the local database needs, git prohibitions) go here once, with
   a memory id; the end-of-slice hand-off prompt must not restate them.
+
+**Choose the next slice by the MVP rule, not by what is nearest.** Label core
+feature issues `mvp-core` and all polish and deferred hardening `post-mvp` (every
+`deferred` issue is also `post-mvp`). At the end of each slice, and at session
+start when the owner names no slice, list the open `mvp-core` issues with their
+status lines and recommend the next vertical step (spec, database, mock,
+screens, device check) on the feature furthest from usable, preferring one with
+no slice yet. Pick a `post-mvp` item only if it blocks that step, is a privacy,
+safety or consent bug, or the owner asks; otherwise `## Next slice` says why it
+outranks a feature step. Never recommend something because it is small or has no
+owner dependency. Hardening budget: at most one `deferred` issue per feature
+(extend it by comment), and no more than one hardening-only slice in four.
+Unchecked, every slice files its leftovers as new issues and the backlog drifts
+into hardening while core features stay unspecced.
 
 **No standing tracker or handover issue, and no issue number in `CLAUDE.md`.**
 A single "tracker" issue that every slice appends to becomes the handover file

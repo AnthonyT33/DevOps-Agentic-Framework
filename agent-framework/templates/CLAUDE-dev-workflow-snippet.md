@@ -133,7 +133,7 @@ handover file goes stale in prose; keep state where it can be queried:
 - **Open work and in-flight slices:** the issue tracker and open PRs (a PR body
   says what a slice finished and what is next); a spec file under
   `docs/specs/` is the durable record of a slice's intent.
-- **Backlog:** the issue tracker. A PR that finishes an issue says
+- **Backlog:** the issue tracker (GitHub issues by default; substitute your own tracker). A backlog item is an issue. A PR that finishes an issue says
   `Closes #N`; an issue whose status line has gone stale is corrected in the
   PR that learned it. Issues are cheap: when something comes up that is not
   this slice's job (deferred hardening, an owner action, an idea, a follow-up

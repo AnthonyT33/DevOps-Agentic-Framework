@@ -11,6 +11,11 @@ who works across projects doesn't have to relearn the shape each time.
 
 <!-- One or two sentences: what changed and why. -->
 
+## Linked issue
+
+<!-- `Closes #N` if this PR finishes the issue, `Refs #N` if it is one slice
+     of several. Skip only for a PR with no backlog item (docs fix, hotfix). -->
+
 ## Spec / round reference
 
 <!-- [Link the spec file this PR implements, e.g. docs/specs/NNNN-....md]

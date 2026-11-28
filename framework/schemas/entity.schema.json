@@ -1,0 +1,16 @@
+{
+  "$id": "entity.schema.json",
+  "type": "entity",
+  "file": "entities/registry.md",
+  "description": "Canonical entity registry, stored as a single markdown table (not one file per entity) to avoid empty-file sprawl. Every 'entities:' reference in any episodic/semantic/procedural/idea entry MUST resolve to a row id here.",
+  "table_columns": ["id", "name", "kind", "aliases", "description", "first_seen"],
+  "column_rules": {
+    "id": { "type": "string", "pattern": "^[a-z]+(-[a-z0-9]+)*$", "notes": "prefix convention: svc- tool- env- person- repo- concept-" },
+    "name": { "type": "string" },
+    "kind": { "type": "string", "enum": ["service", "tool", "environment", "person", "repo", "concept"] },
+    "aliases": { "type": "string", "notes": "comma-separated within the cell, informational only, not machine-enforced" },
+    "description": { "type": "string" },
+    "first_seen": { "type": "string", "format": "date" }
+  },
+  "notes": "An entity with enough accumulated content MAY graduate to a dedicated entities/<id>.md file for longer notes; the registry row remains as the canonical index pointer either way. This is an escape hatch, not a required pattern."
+}

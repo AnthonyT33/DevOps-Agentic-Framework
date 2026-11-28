@@ -1,0 +1,40 @@
+<!--
+Fill-in-the-blanks template. Copy this file to a new project's
+.github/pull_request_template.md (bootstrap step 6 in ../../README.md)
+and remove this comment block. Bracketed placeholders below are the only
+project-specific parts -- the section headings themselves are meant to
+stay consistent across every project using this framework, so a reviewer
+who works across projects doesn't have to relearn the shape each time.
+-->
+
+## Summary
+
+<!-- One or two sentences: what changed and why. -->
+
+## Spec / round reference
+
+<!-- [Link the spec file this PR implements, e.g. docs/specs/NNNN-....md]
+     -- and which round/slice this is, if the backlog item spans more than
+     one. Skip this section entirely for a PR that isn't spec-driven
+     (a docs fix, a dependency bump, a hotfix). -->
+
+## Test plan
+
+<!-- Paste real, verified pass/fail counts -- never an inferred summary.
+     For a spec-driven PR: the reviewer's final verdict and how many
+     rounds it took. -->
+
+- [ ] `[test command]` passes: `[paste pass/fail counts]`
+- [ ] Reviewer verdict: APPROVE (round `[N]`)
+- [ ] Test growth: `+[added] / -[removed]` tests; pins retargeted: `[n]` (`[k]` by generator)
+- [ ] `[typecheck/lint command]` clean
+
+## Memory
+
+<!-- CLAUDE.md's dev-workflow step 6: confirm this happened, don't just
+     assume it did. -->
+
+- [ ] New project-local memory entries written to `.claude/memory/` (or:
+      nothing from this task was worth keeping)
+- [ ] Any generalizable finding ported to your shared-memory repo — link
+      the entry/PR here: `[link, or "n/a"]`

@@ -1,0 +1,102 @@
+<!--
+Portable /stats slash command. To bootstrap: copy this file to
+.claude/commands/stats.md in the new project and drop this header comment
+plus the .template suffix. No placeholders to fill in -- the body below
+reads .claude/agents/*.md's own model: frontmatter live rather than
+hardcoding a role->model mapping, so it stays correct as a project's own
+agent config changes.
+-->
+---
+description: Report on dev-workflow-loop progress and subagent/orchestrator token usage, with a cost estimate.
+---
+
+Any text after `/stats` is a scope hint (e.g. "this session", "cost only",
+"just dispatch counts") — honor it above the defaults below. With no extra
+text, run the full report.
+
+## What to do, in order
+
+1. **Durable, cross-session view (the default).** Run:
+   ```
+   python3 .claude/memory/scripts/stats.py .claude/memory rollup
+   ```
+   This is the committed, cross-session record — memory-search health,
+   per-role dispatch counts/tokens/durations, each role's foreground/
+   background `sources` coverage split, and the orchestrator's own
+   tracked token overhead (if any entries recorded it). Prefer this over
+   re-deriving the numbers by hand from episodic frontmatter.
+
+2. **Session-local view, only if the user's text asks about "this
+   session" / "right now" / similar.** Also run:
+   ```
+   python3 .claude/memory/scripts/stats.py .claude/memory dispatch
+   python3 .claude/memory/scripts/stats.py .claude/memory log
+   ```
+   These reset every checkout (gitignored, not committed) — they answer
+   "what has *this* session's work looked like," not the durable total.
+
+3. **If a cost estimate is wanted** (the default unless the user's text
+   says otherwise): don't hardcode a pricing table — it goes stale. Look
+   up current per-model input/output pricing live (the `claude-api` skill
+   has a maintained pricing table; use it, or web-search current Anthropic
+   API pricing if that skill isn't available). Map each role to the model
+   it actually runs on by reading `.claude/agents/*.md`'s own `model:`
+   frontmatter — don't assume a fixed mapping (e.g. architect/reviewer on
+   the strongest tier, test-writer/implementer on the standard tier);
+   re-check it, since a project can change this over time (`PROJECT.md`
+   maps the tiers to concrete model ids). Price each role from the per-role
+   input / output / cache-creation / cache-read breakdown `rollup` prints
+   (cache reads are billed far below input; a blended rate on
+   `total_tokens` overstates transcript-sourced numbers several-fold,
+   since `total_tokens` there includes cache reads). Fall back to a
+   blended rate on `total_tokens` only for old entries with no breakdown.
+
+   State the estimate as a range, not a false-precision number, and name
+   the caveats plainly:
+   - No real input/output split exists for most historical dispatches
+     (see the `sources` coverage line `rollup` prints per role): only
+     `transcript` (via `scripts/sweep-subagent-usage.sh`) and `foreground`
+     dispatches carry a real breakdown; `background` (hand-logged
+     notification) ones have a coarse total only, so a $ estimate built
+     from their `total_tokens` is a blend assumption, not a reconstructed
+     bill.
+   - `rollup` sums `dispatch_usage` across every episodic entry; if a
+     multi-slice session wrote its own running cumulative count into more
+     than one entry, the total can double-count — treat it as directional.
+   - This covers logged subagent dispatches only. Add the orchestrator's
+     own overhead for the fuller picture: `rollup`'s
+     `orchestrator_usage_tokens` line (from `scripts/orchestrator-usage.sh`;
+     includes cache reads, so price it by the cache-read share it reports,
+     not at the input rate) and, for old entries, the separate
+     `orchestrator_tokens_delta` total (tokens-left deltas; never add the
+     two together).
+   - `rollup`'s per-role `total_tokens` is raw/unfiltered; use
+     `total_tokens_excluding_aborted` instead when the question is "cost
+     per unit of real work" rather than "what did this actually cost" —
+     it drops only dispatches that loaded context and got killed before
+     producing anything (see the "excluded" line `rollup` prints per
+     role). Don't silently substitute one for the other without saying
+     which you used.
+
+4. **Report back concisely**: a small table of dispatch count/tokens per
+   role, the memory-search hit-rate headline, the foreground/background
+   coverage split (so the reader knows how trustworthy the token-mix
+   assumption is), how many stalled/aborted dispatches were excluded from
+   the duration figures (if any — `rollup` prints this per role), the
+   cost range, and one line on recent pace (compare the last few entries
+   in `rollup`'s per-entry trend against the project's overall average,
+   e.g. "specs have been smaller/lighter lately"). Note that
+   `avg_duration_ms`/`max_duration_ms` in `rollup`'s output are already
+   trimmed of stalled/aborted dispatches — don't re-caveat them as if they
+   still included multi-hour permission-prompt stalls. Skip sections the
+   user's scope hint didn't ask for.
+
+## If asked to improve or extend this further
+
+This command, `.claude/memory/scripts/stats.py`, and the "Token
+accounting" section of the `dev-workflow-loop` skill are the three places
+this reporting logic lives. If you change how usage is captured or
+reported, keep all three in sync, and consider whether the change is
+project-specific or portable — see `CLAUDE.md`'s "Dev workflow" section
+on when to port a change back to your shared-memory repo's
+`agent-framework/`.

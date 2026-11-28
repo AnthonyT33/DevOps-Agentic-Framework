@@ -1,0 +1,30 @@
+{
+  "$id": "episodic.schema.json",
+  "type": "episodic",
+  "directory": "episodic",
+  "description": "An append-only Path Log entry recording a single real event: a decision, correction, error, action, or milestone. Never edited in place after creation, only annotated (promoted_to) when distilled into semantic/procedural memory.",
+  "required": ["id", "type", "title", "created", "source", "entities", "tags", "event_type", "outcome", "confidence"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^ep-\\d{8}-[a-z0-9-]+$" },
+    "type": { "type": "string", "enum": ["episodic"] },
+    "title": { "type": "string" },
+    "created": { "type": "string", "format": "date-time" },
+    "source": { "type": "string" },
+    "entities": { "type": "array" },
+    "tags": { "type": "array" },
+    "event_type": { "type": "string", "enum": ["decision", "correction", "error", "action", "milestone"] },
+    "outcome": { "type": "string", "enum": ["success", "failure", "partial"] },
+    "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
+    "promoted_to": { "type": "string", "optional": true },
+    "supersedes": { "type": "array", "optional": true },
+    "superseded_by": { "type": "array", "optional": true },
+    "memory_queries_run": { "optional": true },
+    "memory_queries_with_hits": { "optional": true },
+    "memory_entries_used": { "type": "array", "optional": true },
+    "stats_unavailable": { "type": "string", "optional": true },
+    "dispatch_usage": { "type": "string", "optional": true, "description": "JSON-encoded per-role dispatch usage string (frontmatter is flat), pasted from `stats.py <root> dispatch-summary`; parsed by `stats.py rollup`." },
+    "slice_started_at": { "type": "string", "format": "date-time", "optional": true, "description": "ISO-8601 time the slice's first dispatch went out; rollup computes wall-clock per slice against `created`." },
+    "orchestrator_tokens_delta": { "optional": true, "description": "Plain integer: rough orchestrator token overhead for the slice (start minus end of the transcript's tokens-left counter)." }
+  },
+  "notes": "updated is intentionally NOT a field here: episodic entries are immutable once written. Corrections are new entries that reference the old one via supersedes/superseded_by, not edits. memory_queries_run/memory_queries_with_hits/memory_entries_used are optional, orchestrator-filled memory-usage stats for this task -- see stats.py and AGENT_INSTRUCTIONS.md/CONTRIBUTING.md for how they're populated and rolled up. When the memory root's config.json declares require_slice_stats, matching slice entries must carry dispatch_usage and memory_queries_run, or a non-empty stats_unavailable (enforced by validate.py). dispatch_usage/slice_started_at/orchestrator_tokens_delta are likewise optional and orchestrator-filled; see the episodic template and stats.py's docstring."
+}

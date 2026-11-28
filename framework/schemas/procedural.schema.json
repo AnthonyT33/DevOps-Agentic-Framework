@@ -1,0 +1,23 @@
+{
+  "$id": "procedural.schema.json",
+  "type": "procedural",
+  "directory": "procedural",
+  "description": "Reusable how-to knowledge: a gotcha, workflow convention, or anti-pattern. Distinct from semantic (facts) -- this is knowledge about how to act.",
+  "required": ["id", "type", "title", "created", "updated", "source", "entities", "tags", "pattern_type", "applies_to", "confidence", "status"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^proc-\\d{8}-[a-z0-9-]+$" },
+    "type": { "type": "string", "enum": ["procedural"] },
+    "title": { "type": "string" },
+    "created": { "type": "string", "format": "date-time" },
+    "updated": { "type": "string", "format": "date-time" },
+    "source": { "type": "string" },
+    "entities": { "type": "array" },
+    "tags": { "type": "array" },
+    "pattern_type": { "type": "string", "enum": ["gotcha", "workflow", "convention", "anti-pattern"] },
+    "applies_to": { "type": "array" },
+    "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
+    "status": { "type": "string", "enum": ["active", "deprecated"] },
+    "supersedes": { "type": "array", "optional": true },
+    "superseded_by": { "type": "array", "optional": true }
+  }
+}

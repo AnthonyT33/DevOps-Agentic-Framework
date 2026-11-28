@@ -1,0 +1,197 @@
+# Project profile: [PROJECT NAME]
+
+This is the project-specific binding the portable agents in
+`.claude/agents/` (architect, test-writer, implementer, reviewer) read
+before doing anything. The agent files themselves are meant to stay
+domain-agnostic; everything specific to *this* product — stack, canonical
+docs, domain vocabulary, and standing non-functional constraints — lives
+here instead. If this loop is ever ported to a third project, replace
+this file (and bootstrap a fresh, empty `.claude/memory/` per
+your shared-memory repo's `framework/README.md`) rather than editing the
+agent prompts.
+
+## Keep this file short (read this before filling it in)
+
+Every agent reads this file first and it then rides along on every turn of
+every dispatch, so its length multiplies. Keep it to a **short core**: the hard
+constraints every agent needs, plus an **index of topic files** under
+`.claude/project/` (stack, canonical docs and vocabulary, non-functional
+constraints, quality bar, design/analytics briefs, ...), each with an "open
+when / do not open when" line. Agents read the core, then open only the topic
+files their task touches. Plain paths, no `@` imports. Add a **Spec size cap**
+entry (default: target about 25 KB per spec; going over is allowed with a
+one-line reason under the spec's `## Summary`).
+
+## What this is
+
+[One paragraph: what the product/system does, who it's for, and any
+deliberate scope narrowing for the current phase — e.g. "Phase 1 is
+single-tenant only" or "no billing yet." Name the product if it has one.]
+
+## Stack
+
+**Decided** — [or: "not yet decided — resolve this before dispatching
+`architect` on anything behavior-changing; see the decision issue for
+where that decision stands."]
+
+- **Database:** [engine, hosting, and the structural mechanism for tenant
+  isolation / data integrity — e.g. access-control rules enforced in the
+  database — if relevant.]
+- **Auth:** [provider(s), and any split between different user classes
+  if relevant — e.g. staff vs. external/invited users.]
+- **Backend logic / scheduling:** [where business logic and scheduled
+  jobs live.]
+- **Frontend:** [framework, deployment target.]
+- **Test runners:** [one per runtime/language — one of Vitest/Jest/pytest/go test/etc.,
+  run against the REAL runtime rather than mocking it away, matching the
+  pattern the agent files expect (see `test-writer.md`/`implementer.md`).
+  If there's a sandbox constraint on reaching a real backing service
+  (e.g. no local Docker, no network to a hosted DB), document the
+  concrete workaround here — the agent files assume you have.]
+- **Package manager:** [...]
+
+## Canonical docs (read before specifying or reviewing anything)
+
+- [`docs/....md`] — [what it's the source of truth for, and what it is
+  NOT the source of truth for if there's a second doc that overlaps.]
+- [Repeat for every doc `architect`/`reviewer` should read before
+  touching a given area — a product-requirements doc, an ADR, an
+  architecture doc, a security/compliance doc.]
+
+## Domain vocabulary
+
+[The core entities/nouns of this domain, one line each if a definition
+isn't obvious from the name, with a pointer to wherever the full
+definitions live if there's a canonical glossary doc. Flag any pair of
+terms that are easy to conflate (e.g. two different meanings of "tier").]
+
+## Standing non-functional constraints (apply to every spec unless a task says otherwise)
+
+[The constraints that should shape every spec regardless of which feature
+it's about — the things a project would regret finding out about via a
+production incident instead of a spec review. Common categories to
+consider, delete what doesn't apply and add what does:]
+
+- **[Isolation/security]** — e.g. tenant isolation, PII handling, what
+  must never be accessible cross-boundary.
+- **[Cost bound]** — e.g. a per-user/per-org rate limit on an expensive
+  operation (AI calls, external API spend) so a free/unpaid tier can't
+  produce unbounded cost.
+- **[Idempotency]** — e.g. automation (reminders, scheduled jobs, retries)
+  must tolerate delayed/repeated processing without corrupting state or
+  duplicating side effects.
+- **[Auditability]** — what needs a durable "who did what, when" trail,
+  and where it lives.
+- **["Assists, decides" boundary]** — if this project uses AI/ML for
+  anything, state explicitly what it may only suggest/classify vs. what
+  must be governed by an explicit rule or human review.
+- **File size** — keep source files (test files included, not just
+  production code) in roughly a 150-500 line range as a working
+  convention; treat 500 as the target ceiling and ~550 as a practical
+  enforcement buffer, not a hard cutoff to game. See the
+  `right-sizing-files` skill for the actual judgment call — line count is
+  a cheap trigger to look at a file, not itself sufficient justification
+  to split it; cohesion and coupling are the better-supported predictors
+  of trouble, and a well-factored file over the ceiling can be lower-risk
+  than a poorly-factored one under it. [Name any project-specific
+  exceptions here, e.g. migration files or large atomic data/config
+  structures, and whether this project uses a lightweight or heavier
+  verification process for an actual split — see the skill's own pointer
+  to `architecting-systems` for how to draw a split's boundary once one is
+  warranted.]
+
+## Pin registry (test pins that must stay cheap to retarget)
+
+- Migration manifest: `[path of the ONE test file that lists every migration filename]` (ordered, exact `toEqual` against the directory listing; the only file that lists migrations).
+- Function-checksum baseline: `[path of the baseline file]` with generator `[command]` (default fill-pending mode only fills entries marked `null`; a wholesale rebaseline is a deliberate, PR-called-out action).
+- Who may run the generator: `[test-writer only | test-writer, or the orchestrator in fill-pending mode]`.
+- During red, `test-writer` appends the spec's migration filename and marks each added or re-created function's baseline entry `null` (removing dropped ones); specs name the exact migration filename and every function they add, re-create or drop.
+
+## Domain-specific edge cases worth naming explicitly in specs
+
+[The recurring edge-case categories a spec in this domain tends to miss
+if not prompted — missing/partial data, replacement/versioning semantics,
+rejection-with-reason flows, any "satisfied vs. approved"-style state
+distinctions, low-confidence-output handling, non-response/escalation
+paths. Keep this list living — add to it as `reviewer` catches a new
+category of miss.]
+
+## Product decisions the architect must not invent
+
+[Point at wherever the canonical requirements doc states this explicitly,
+or list directly: assumptions about universal tiers/categories/templates,
+assumptions that every record of type X always has property Y, unrequested
+coupling to a specific vendor/provider, anything that should be an
+explicit product decision rather than an architect default.]
+
+## Upstream design briefs (`ui-designer` → `architect`) — optional, only if `ui-designer` is bootstrapped
+
+[Include this section only if the optional `ui-designer` agent
+(`agent-framework/agents/optional/ui-designer.md.template`) is part of
+this project's bootstrap. It is a project-specific addition, not part
+of the portable four-role loop, so its consumer-side contract belongs
+here — the one file `architect` already reads first — rather than in
+`architect.md` itself, which must stay generic across every project
+that bootstraps from this framework.]
+
+- **(a) What the orchestrator passes on.** The brief's Direction and
+  Handoff notes, verbatim, not paraphrased, with each Open question
+  marked resolved or unresolved plus the answer. For an unresolved
+  question, use the brief's own recommended default, mark it
+  `[ASSUMPTION]`, and never invent a third option the brief didn't
+  offer.
+- **(b) Design decisions in the brief are binding on `architect`.**
+  Visual treatment, copy, accessibility-driven DOM structure, and
+  responsive behavior are `ui-designer`'s call, not `architect`'s to
+  second-guess. The one exception is a conflict with this project's own
+  canonical product/design docs or an existing accessibility/behavior
+  invariant — then raise it as an open question rather than silently
+  overriding the brief.
+- **(c) Code-level decisions stay `architect`'s, whatever the brief
+  says.** Collision analysis against existing tests, preservation scope
+  for surrounding code, and test-file layout are never the brief's to
+  dictate — see `ui-designer.md`'s "never contain" list. If a brief
+  names a specific test file or a byte-identity requirement anyway,
+  treat it only as an unverified pointer, not an instruction, and redo
+  the analysis independently.
+- **(d) The spec records the design.** A spec built from a `ui-designer`
+  brief carries its own "Design direction (from `ui-designer`)" section
+  recording the accepted direction and rejected alternatives. The brief
+  itself is not saved anywhere durable, so the spec is the only lasting
+  record of it — write it in enough detail to stand alone.
+- **(e) Render-only invariants get a manual real-browser gate AC.** A
+  brief's "render-only invariants" item (things the project's automated test runner
+  can't observe — e.g. wrap/overflow, stacking, contrast, focus-ring
+  visibility, when tests run against a simulated DOM) becomes its own acceptance criterion, explicitly marked as
+  reviewer-run rather than an automated test, folding into the
+  `reviewer`/`qa` real-browser pass. Prototype screenshots the brief
+  already took are design input, never treated as verification of the
+  implemented code.
+
+## Skill set
+
+The four core agents' `skills:` frontmatter lists only stack-neutral skills
+(`architecting-systems`, `right-sizing-files`, `handling-errors`,
+`writing-tests`, `fixing-flaky-tests`, `optimizing-performance`, as
+applicable per role). Anything specific to this project's stack is bound
+HERE, and the agents load it after reading this file. List:
+
+- **Stack-specific skills and overlays the agents should load** — [name each
+  skill, and any overlay file from `agent-framework/stack-overlays/`, with
+  the roles that should load it. Example: `stack-overlays/<your-stack>.md` (optional — pitfalls for
+  architect/implementer/reviewer/test-writer on your stack), plus any
+  stack-specific skills you install. Delete the example if this project doesn't use it.]
+- **Generic dev-practice skills beyond the core frontmatter** — [e.g.
+  systematic debugging, a UI design skill for a frontend project.]
+- **Model tiers** — [map the "strongest" and "standard" model tiers the
+  `dev-workflow-loop` skill refers to onto concrete model ids for this
+  project.]
+- **Shared-memory repo** — [URL and local clone path, referenced by the
+  `memory-system` skill.]
+
+See the org's skill marketplace/lockfile for the authoritative skill list.
+`architecting-systems` should stay in all four core agents' frontmatter: the
+`right-sizing-files` skill (see the Standing non-functional constraints
+section above) instructs loading it once a file-size decision turns out to
+actually be a coupling/cohesion problem, and all four subagents can hit that
+per `agent-framework/README.md`.

@@ -1,0 +1,23 @@
+{
+  "$id": "idea.schema.json",
+  "type": "idea",
+  "directory": "ideas",
+  "description": "Prospective memory: a thought that might be acted on in the future. Distinct from episodic (retrospective). Lifecycle: seed -> developing -> ready -> deployed -> superseded.",
+  "required": ["id", "type", "title", "created", "updated", "source", "entities", "tags", "seed", "status", "priority", "trigger_conditions"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^idea-\\d{8}-[a-z0-9-]+$" },
+    "type": { "type": "string", "enum": ["idea"] },
+    "title": { "type": "string" },
+    "created": { "type": "string", "format": "date-time" },
+    "updated": { "type": "string", "format": "date-time" },
+    "source": { "type": "string" },
+    "entities": { "type": "array" },
+    "tags": { "type": "array" },
+    "seed": { "type": "string" },
+    "status": { "type": "string", "enum": ["seed", "developing", "ready", "deployed", "superseded"] },
+    "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+    "trigger_conditions": { "type": "string" },
+    "deployed_outcome_ref": { "type": "string", "optional": true }
+  },
+  "notes": "deployed_outcome_ref should be set to the id of the episodic entry recording the outcome once status becomes 'deployed' -- this closes the prospective/retrospective loop."
+}

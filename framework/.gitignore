@@ -1,0 +1,10 @@
+# Per-checkout local telemetry written by search.py and the dispatch hooks
+# (see scripts/stats.py). Never commit these; durable stats live in episodic
+# entries' own frontmatter. Adopters: copy these lines into the host
+# project's .gitignore (or keep this file when you copy the directory).
+.search_log.jsonl
+.dispatch_log.jsonl
+.dispatch_usage_log.jsonl
+.embeddings/
+__pycache__/
+*.pyc

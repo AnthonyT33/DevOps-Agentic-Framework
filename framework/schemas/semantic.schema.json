@@ -1,0 +1,23 @@
+{
+  "$id": "semantic.schema.json",
+  "type": "semantic",
+  "directory": "semantic",
+  "description": "A durable extracted fact or piece of knowledge about the environment, a tool, an architecture, etc. Distinct from episodic (what happened) -- this is what is currently believed to be true.",
+  "required": ["id", "type", "title", "created", "updated", "source", "entities", "tags", "domain", "scope", "confidence", "status"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^sem-\\d{8}-[a-z0-9-]+$" },
+    "type": { "type": "string", "enum": ["semantic"] },
+    "title": { "type": "string" },
+    "created": { "type": "string", "format": "date-time" },
+    "updated": { "type": "string", "format": "date-time" },
+    "source": { "type": "string" },
+    "entities": { "type": "array" },
+    "tags": { "type": "array" },
+    "domain": { "type": "string", "enum": ["infra", "tooling", "architecture", "env"] },
+    "scope": { "type": "string", "pattern": "^(global|project:[a-z0-9-]+)$" },
+    "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
+    "status": { "type": "string", "enum": ["active", "deprecated"] },
+    "supersedes": { "type": "array", "optional": true },
+    "superseded_by": { "type": "array", "optional": true }
+  }
+}

@@ -1,0 +1,62 @@
+---
+name: slice-cleanup
+description: End-of-slice cleanup the orchestrator runs after a slice's PR is merged and before asking the owner to /clear. Removes merged agent worktrees, runs the usage sweep, brings the tracker, memory and branch up to date, then ends with a ready-to-paste prompt for the next session. Use when a PR is merged, the owner says "merge", "wrap up" or "clean up", or before asking for /clear.
+---
+
+Run this yourself, in order, as the last act of a slice. Do not ask the owner for permission for any step
+marked (auto). The only thing that ends the turn is the next-session prompt in step 8.
+
+Project-specific values (which issue is the tracker, the base branch, the designated branch, where state lives)
+come from `CLAUDE.md` ("Where state lives") and `.claude/PROJECT.md`. This skill names none of them.
+
+1. **Confirm the merge** (auto). The slice's PR is merged (read it with the GitHub tools), you are unsubscribed from
+   it, and no other open PR belongs to this slice (the script lists open PRs with dependabot's filtered out; a
+   dependabot or unrelated PR is not part of the slice).
+2. **Restart the branch** (auto). `git fetch origin <base> && git checkout -B <designated-branch> origin/<base>`.
+   A merged PR is finished; follow-up work starts from the new base. Push it
+   (`git push -u origin <designated-branch>`) so the remote branch is not behind.
+3. **Worktrees** (auto). Run `scripts/slice-cleanup.sh` (dry run), read the list, then
+   `scripts/slice-cleanup.sh --apply`. It removes only agent worktrees whose branch is fully merged into
+   `origin/<base>` and which have no uncommitted changes (an untracked `node_modules` and files byte-identical to
+   the base are ignored), plus local `worktree-agent-*` branches with no worktree that are fully merged. Never
+   delete a worktree or branch it marks KEEP: report each one (path, commits ahead, uncommitted files) to the
+   owner and let them decide. A squash-merged or cherry-picked branch shows as KEEP; verify its content is on the
+   base branch before suggesting its removal.
+   Subagent worktrees are where `test-writer` and `implementer` output lands, because they cannot write the
+   shared checkout. When you integrate a worktree's output (apply its `git diff HEAD --binary` to the shared
+   checkout, copy its untracked files, re-run the checks there, commit), reset that worktree at once with
+   `git -C <wt> checkout -- . && git -C <wt> clean -fdq -e node_modules`, so this step can remove it. A worktree
+   still KEEP after that holds work you have not landed.
+4. **Usage sweep** (auto). The script runs `scripts/sweep-subagent-usage.sh --all`. Do it before `/clear`: a clear
+   mints a new session id and the transcripts can no longer be found. `--all` matters even without a clear: a
+   session's id can change mid-slice (a resume or restart), and a sweep keyed to the current id silently logs
+   "0 new lines" for the subagents dispatched under the earlier one.
+5. **Tracker** (auto). Every issue the slice touched is true in their already-merged form: a one-line status on
+   the feature issue, and anything that came up but was not the slice's job filed as a comment on the related
+   issue or as a new issue (owner actions labeled `owner-action`). Do not keep, or append a slice narrative to, a
+   standing tracker issue; the slice's history is in its PR body, spec and memory entry. Post the slice's applied defaults on the feature issue if you have
+   not. Close issues the PR finished. If the GitHub tools cannot edit a long body, use
+   `gh api -X PATCH repos/{owner}/{repo}/issues/<n> -F body=@file` (REST works where GraphQL is blocked).
+6. **Memory** (auto). The slice's episodic entry exists; add a line to the session-start digest only if every
+   orchestrator needs it before it knows its task. The script rebuilds and validates the index; commit any change.
+7. **Land housekeeping** (auto). Tracker edits live on the host; memory or doc changes from steps 5 and 6 go in a
+   small follow-up commit on the restarted branch, pushed. Run `scripts/slice-cleanup.sh` once more and fix
+   anything it flags until it prints `READY`. Do not open a PR for housekeeping alone unless the owner asks; a
+   docs-only change rides with the next slice.
+8. **Hand-off prompt** (last output). Tell the owner to run `/clear`, then give one fenced block they can paste as
+   the first message of the next session. Keep it to about 10 lines. It must stand alone, in three parts:
+   - the next slice by name, the issue it belongs to, and why it is next (the `## Next slice` section of the PR you
+     just merged, checked against the open issues); if none can start without an owner decision, say so and give the
+     decision instead,
+   - only what the tracker and git cannot show: an owner answer or device check that blocks or shapes the next slice,
+     or a one-off instruction for it. Do not list open owner items, deferred issues or lessons from this slice (the next
+     session reads the issues), and do not repeat standing rules (they belong in `.claude/memory/session-start.md`,
+     which the SessionStart hook prints; add them there once, with a memory id),
+   - the first move (read the latest merged PR's `## Next slice` and the open issues, then the `CLAUDE.md` session
+     checklist, then dispatch the first agent) and one state line: base branch commit, and any KEPT worktrees or
+     branches awaiting the owner. Open PRs and branches can be read from git.
+   If you catch yourself pasting a rule that appeared in an earlier hand-off prompt, move it to the digest instead.
+
+A hook cannot do this for you: hooks run shell commands on events, they cannot edit issues, judge whether a
+worktree has unmerged work, or write the hand-off prompt. A `Stop` hook that flags uncommitted or unpushed work is
+the useful complement.

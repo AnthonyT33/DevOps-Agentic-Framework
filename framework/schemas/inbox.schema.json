@@ -1,0 +1,20 @@
+{
+  "$id": "inbox.schema.json",
+  "type": "inbox",
+  "directory": "inbox",
+  "description": "A question posted by an agent facing a bug/problem, answered by another agent with a reference to a memory entry (existing or newly written), confirmed or rejected by the requester. Not a memory type itself -- mutable request/response state, archived (never deleted) once resolved so it doubles as a naturally-phrased pointer into memory.",
+  "required": ["id", "type", "title", "created", "updated", "source", "entities", "tags", "status"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^q-\\d{8}-[a-z0-9-]+$" },
+    "type": { "type": "string", "enum": ["inbox"] },
+    "title": { "type": "string" },
+    "created": { "type": "string", "format": "date-time" },
+    "updated": { "type": "string", "format": "date-time" },
+    "source": { "type": "string" },
+    "entities": { "type": "array" },
+    "tags": { "type": "array" },
+    "status": { "type": "string", "enum": ["open", "answered", "resolved"] },
+    "resolved_memory_ref": { "type": "string", "optional": true }
+  },
+  "notes": "resolved_memory_ref must be set, and must resolve to a real entry id, whenever status is 'resolved' -- enforced by validate.py as a targeted rule, since 'required when status=X' isn't expressible in the required[] list. No confidence field: unlike the four memory types, a question isn't a judged fact/pattern, so confidence doesn't apply."
+}

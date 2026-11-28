@@ -53,6 +53,9 @@ def load_extractor(name):
     if name == 'python':
         from backbone_python import analyze_python
         return analyze_python
+    if name == 'sql':
+        from backbone_sql import analyze_sql
+        return analyze_sql
     if name == 'csharp':
         try:
             from backbone_csharp import analyze_csharp
@@ -61,7 +64,7 @@ def load_extractor(name):
                              'agent-framework/stack-overlays/backbone-csharp/backbone_csharp.py next to '
                              'backbone_map.py')
         return analyze_csharp
-    raise UsageError('config: unknown extractor "%s" (use python, csharp or lines)' % name)
+    raise UsageError('config: unknown extractor "%s" (use python, sql, csharp or lines)' % name)
 
 
 # ---------------------------------------------------------------- config

@@ -358,7 +358,7 @@ class ConfigOverrides(Base):
         self.assertIn('overlay', err)
         scripts = tempfile.mkdtemp(prefix='backbone-scripts-')
         self.addCleanup(shutil.rmtree, scripts, True)
-        for name in ('backbone_map.py', 'backbone_python.py', 'backbone_lex.py'):
+        for name in ('backbone_map.py', 'backbone_python.py', 'backbone_lex.py', 'backbone_sql.py'):
             shutil.copy(os.path.join(HERE, name), scripts)
         shutil.copy(OVERLAY, scripts)
         code, _, _ = self.repo.run(script=os.path.join(scripts, 'backbone_map.py'))
@@ -366,6 +366,39 @@ class ConfigOverrides(Base):
         row = rows(self.repo.out('production/Game.md'))['Game/A.cs']
         self.assertEqual(row[1:3], ['3 M', '1'])
         self.assertIn('public class A: M', row[4])
+
+
+class SqlExtractor(Base):
+    def test_lists_created_altered_and_dropped_objects(self):
+        self.repo.config({'extensions': {'.py': 'python', '.sql': 'sql'}})
+        self.repo.put('src/001.sql',
+                      "-- create table public.c1 ();\nselect 'create table public.s1';\n"
+                      "create or replace function public.f() returns int language sql as 'select 1';\n"
+                      "create unique index concurrently if not exists idx_t on public.t (id);\n"
+                      "create policy \"p one\" on public.t for select using (true);\n"
+                      "create materialized view public.mv as select 1;\n"
+                      "create table public.a (x int);\ncreate table public.a (x int);\n"
+                      "alter table public.t add column c int;\ndrop function if exists public.old();\n")
+        code, _, _ = self.repo.run()
+        self.assertEqual(code, 0)
+        row = rows(self.repo.out('production/src.md'))['src/001.sql']
+        self.assertEqual(row[4], 'function public.f; index idx_t; policy "p one"; materialized view public.mv; '
+                                 'table public.a; alter table public.t; drop function public.old')
+
+    def test_dollar_quoted_body_is_not_listed(self):
+        self.repo.config({'extensions': {'.py': 'python', '.sql': 'sql'}})
+        self.repo.put('src/002.sql', "create function public.f() returns void language plpgsql as $$\n"
+                                     "begin\n  create table public.inner_t (id int);\nend\n$$;\n")
+        self.repo.run()
+        row = rows(self.repo.out('production/src.md'))['src/002.sql']
+        self.assertEqual(row[4], 'function public.f')
+
+    def test_long_list_is_capped(self):
+        self.repo.config({'extensions': {'.py': 'python', '.sql': 'sql'}})
+        self.repo.put('src/003.sql', ''.join('create table public.t%d (x int);\n' % i for i in range(20)))
+        self.repo.run()
+        row = rows(self.repo.out('production/src.md'))['src/003.sql']
+        self.assertTrue(row[4].endswith('table public.t15; +4 more'), row[4])
 
 
 if __name__ == '__main__':

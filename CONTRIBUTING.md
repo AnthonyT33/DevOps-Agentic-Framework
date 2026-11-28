@@ -24,3 +24,7 @@ If you want to change the philosophy (a different memory model, project- or stac
 - Do not add memory entries, project names, stack-specific instructions, personal data or secrets.
 - Keep changes small and explain the reason in the PR description.
 - Note whether you tested hook changes against synthetic input.
+
+## License
+
+By contributing, you agree your contribution is licensed under the Apache License 2.0 (see `LICENSE`).

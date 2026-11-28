@@ -68,3 +68,9 @@ Hard rules:
 - Never put project names, stack specifics or personal data into the generic agent files. They belong in the target's `PROJECT.md`.
 - Never hand-edit `INDEX.md`, `index.json` or `graph.json`. Run the scripts.
 - Never skip or disable tests to get a green result.
+
+---
+
+## License
+
+Apache License 2.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). Copyright 2026 AnthonyT33.

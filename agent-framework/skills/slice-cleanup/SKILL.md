@@ -31,14 +31,23 @@ come from `CLAUDE.md` ("Where state lives") and `.claude/PROJECT.md`. This skill
    mints a new session id and the transcripts can no longer be found. `--all` matters even without a clear: a
    session's id can change mid-slice (a resume or restart), and a sweep keyed to the current id silently logs
    "0 new lines" for the subagents dispatched under the earlier one.
+   The sweep only fills a local, gitignored log that `stats.py rollup` never reads. Persisting it is step 6.
 5. **Tracker** (auto). Every issue the slice touched is true in their already-merged form: a one-line status on
    the feature issue, and anything that came up but was not the slice's job filed as a comment on the related
    issue or as a new issue (owner actions labeled `owner-action`). Do not keep, or append a slice narrative to, a
    standing tracker issue; the slice's history is in its PR body, spec and memory entry. Post the slice's applied defaults on the feature issue if you have
    not. Close issues the PR finished. If the GitHub tools cannot edit a long body, use
    `gh api -X PATCH repos/{owner}/{repo}/issues/<n> -F body=@file` (REST works where GraphQL is blocked).
-6. **Memory** (auto). The slice's episodic entry exists; add a line to the session-start digest only if every
+6. **Memory and stats** (auto). The slice's episodic entry exists and carries its usage: the script prints the
+   `stats.py dispatch-summary --since <slice_started_at>` output (the `dispatch_usage:` line) for the entry's own
+   `slice_started_at`; paste it into that entry's frontmatter, with `orchestrator_usage_tokens` from
+   `scripts/orchestrator-usage.sh --since <slice_started_at>` and `memory_queries_run` from `stats.py log --since`.
+   If no usage was logged, add `stats_unavailable: "<reason>"` instead. The script exits NOT READY while the latest
+   entry has neither. Without this step `stats.py rollup` stays empty, because it reads only what entries persist.
+   Also: add a line to the session-start digest only if every
    orchestrator needs it before it knows its task. The script rebuilds and validates the index; commit any change.
+   The script also runs `python3 scripts/backbone_map.py --check`; a stale or missing backbone map is a NOT READY
+   item. Regenerate with `python3 scripts/backbone_map.py` and commit `docs/backbone/`.
 7. **Land housekeeping** (auto). Tracker edits live on the host; memory or doc changes from steps 5 and 6 go in a
    small follow-up commit on the restarted branch, pushed. Run `scripts/slice-cleanup.sh` once more and fix
    anything it flags until it prints `READY`. Do not open a PR for housekeeping alone unless the owner asks; a

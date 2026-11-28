@@ -100,6 +100,21 @@ consider, delete what doesn't apply and add what does:]
   to `architecting-systems` for how to draw a split's boundary once one is
   warranted.]
 
+- **Backbone map (required)** — `docs/backbone/` is a generated map of the
+  codebase (`README.md` index plus `production/<group>.md` and
+  `testing/<group>.md`; one row per file: lines, longest method, branches, flags,
+  declares), built by `scripts/backbone_map.py` from `.claude/backbone.json`.
+  Flags (strictly greater than): lines > 500, method > 60 lines, branches > 80,
+  group test:production ratio > 3.00. Ownership: `testing/` files are test files
+  and only `test-writer` edits them; `production/` files belong to the
+  implementer; the directory itself belongs only to the generator. The
+  orchestrator runs the generator before the unfiltered test run and commits the
+  output; a merge conflict there is resolved only by regenerating. The test
+  runner runs `--check` (a stale map fails the run) and CI runs `--check` and
+  never commits. Architect checkpoint: for each flagged file a spec touches,
+  apply `right-sizing-files` and write "split first" (a structural split slice)
+  or one line on why not. [Name the groups and any extra thresholds here.]
+
 ## Pin registry (test pins that must stay cheap to retarget)
 
 - Migration manifest: `[path of the ONE test file that lists every migration filename]` (ordered, exact `toEqual` against the directory listing; the only file that lists migrations).

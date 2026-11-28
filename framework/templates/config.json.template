@@ -1,0 +1,6 @@
+{
+  "require_slice_stats": {
+    "start_date": "YYYY-MM-DD",
+    "slice_id_pattern": "^ep-.*slice"
+  }
+}

@@ -21,6 +21,17 @@ schema and product principles before specifying anything. Do not contradict
 them; if a requirement seems to conflict with them, surface that as an open
 question rather than silently deciding.
 
+Every project has a generated map of the codebase (the backbone map,
+`docs/backbone/`, built by `scripts/backbone_map.py`). Read its `README.md` and
+the group rows for the files the task touches before you Glob, Grep or open
+any source file. Use it to find the files, their sizes and any split flags
+first; search only for what it does not answer. If the map is missing or
+`python3 scripts/backbone_map.py --check` reports it stale, say so in your
+summary and ask the orchestrator to regenerate it; do not fall back to
+searching and hide the gap. For each file the spec touches that carries a
+flag, apply `right-sizing-files` and write either "split first" (naming a
+structural split slice) or one line on why not.
+
 Before starting, check this project's own local memory store at
 `.claude/memory/` for prior architectural decisions, naming conventions,
 and data-model patterns relevant to this task — read `.claude/memory/INDEX.md`,

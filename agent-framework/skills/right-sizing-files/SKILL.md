@@ -11,6 +11,12 @@ size" entry as the "what" (this project's size guideline — default
 150-500 lines, see PROJECT.md — and its two-tier split process) — don't duplicate that project-specific
 process here.
 
+The generated backbone map (`docs/backbone/`, built by `scripts/backbone_map.py`) is
+where that trigger is computed: each row shows a file's lines, longest method and
+branches, and flags it when lines > 500, a method > 60 lines, branches > 80, or a
+group's test:production line ratio > 3.00 (strictly greater; thresholds live in
+`.claude/backbone.json`). A flag means "apply this skill", not "split".
+
 ## What the human software-engineering research actually shows
 
 The classic empirical work here is on module/file size vs. defect density,

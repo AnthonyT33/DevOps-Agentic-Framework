@@ -98,6 +98,41 @@ done < <(git for-each-ref --format='%(refname:short)' 'refs/heads/worktree-agent
 section "Usage sweep"
 scripts/sweep-subagent-usage.sh --all 2>&1 | tail -2
 
+section "Slice stats (persisted into the episodic entry)"
+# The sweep only fills the gitignored usage log. `stats.py rollup` reads the
+# `dispatch_usage:` frontmatter line of each episodic entry, so the line must be
+# pasted in. Print it for the orchestrator, and flag an entry that lacks it.
+MEM=.claude/memory
+# Entries live in episodic/ or episodic/<YYYY-MM>/; the newest is the last by file name (ep-YYYYMMDD-...).
+LATEST=$(ls $MEM/episodic/*.md $MEM/episodic/*/*.md 2>/dev/null | awk -F/ '{print $NF" "$0}' | sort | tail -1 | cut -d' ' -f2-)
+if [ -n "$LATEST" ] && [ -f $MEM/scripts/stats.py ]; then
+  if grep -q '^stats_unavailable:' "$LATEST"; then
+    echo "slice entry: $LATEST (stats_unavailable recorded)"
+  else
+    SLICE_START=$(sed -n 's/^slice_started_at:[[:space:]]*"\{0,1\}\([^"]*\)"\{0,1\}[[:space:]]*$/\1/p' "$LATEST" | head -1)
+    if [ -n "$SLICE_START" ]; then
+      echo "slice entry: $LATEST (slice_started_at $SLICE_START)"
+      echo "paste into its frontmatter (replace any existing dispatch_usage line):"
+      python3 $MEM/scripts/stats.py $MEM dispatch-summary --since "$SLICE_START" 2>&1 | sed 's/^/  /'
+    else
+      echo "$LATEST has no slice_started_at: add it, then run"
+      echo "  python3 $MEM/scripts/stats.py $MEM dispatch-summary --since <slice_started_at>"
+      FAIL=1
+    fi
+    grep -q '^dispatch_usage:' "$LATEST" || {
+      echo "latest episodic entry has neither dispatch_usage nor stats_unavailable: $LATEST"; FAIL=1; }
+  fi
+fi
+
+section "Backbone map"
+if [ -f scripts/backbone_map.py ]; then
+  python3 scripts/backbone_map.py --check 2>&1 | tail -3
+  [ "${PIPESTATUS[0]}" -eq 0 ] || FAIL=1
+else
+  echo "scripts/backbone_map.py is missing: the backbone map is required (see agent-framework/README.md)"
+  FAIL=1
+fi
+
 section "Memory store"
 python3 .claude/memory/scripts/build_index.py .claude/memory 2>&1 | tail -1
 python3 .claude/memory/scripts/validate.py .claude/memory 2>&1 | tail -2

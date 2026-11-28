@@ -1,0 +1,16 @@
+{
+  "include_roots": ["src", "tests", "scripts"],
+  "exclude": [],
+  "extensions": {
+    ".py": "python",
+    ".sh": "lines",
+    ".ts": "lines"
+  },
+  "thresholds": {
+    "lines": 500,
+    "method": 60,
+    "branches": 80,
+    "ratio": 3.0
+  },
+  "group_rule": "top-dir"
+}

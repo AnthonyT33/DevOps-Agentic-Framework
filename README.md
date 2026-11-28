@@ -26,6 +26,24 @@ This repository is a **template**. It contains no memory entries and no project-
 - **Roles are separated.** The agent that writes code cannot edit tests; the reviewer sees only spec, tests and diff; whoever applies changes to shared systems is a different role from whoever writes code.
 - **Agent files stay generic.** Everything about your project and stack goes in one `PROJECT.md`.
 
+### Two memory stores: per project and shared
+
+The memory system is meant to be used at two levels, both built from the same `framework/` skeleton:
+
+| Store | Where it lives | What goes in it | Who reads and writes it |
+|---|---|---|---|
+| **Project memory** | Inside each project, e.g. `.claude/memory/` | Facts, decisions, procedures and history specific to that project: its architecture choices, its gotchas, what happened in each slice of work. | Agents working in that project. Committed with the project. |
+| **Shared memory** | Its own git repository, created from this template | Lessons that are true across projects: a tool's quirk, a fix for a common failure, a reusable procedure, a naming or process convention. | Agents in every one of your projects. Each project clones it (the `ensure-shared-memory.sh` hook does this at session start, driven by `SHARED_MEMORY_URL`), searches it, and contributes back through branches and pull requests. |
+
+How they work together:
+
+1. **Search both before you act.** An agent about to debug or design something searches the project store first, then the shared store, so a lesson learned in one project is found in the next.
+2. **Write where it belongs.** If a lesson only makes sense inside one project, it goes in that project's memory. If it would help any project, it goes in the shared memory. When unsure, start in the project store and promote it later.
+3. **Contribute upstream.** Because the shared store is just a git repository, every project can add to it. Entries are reviewed like code, validated by the same scripts, and indexed by the same generated files.
+4. **Ask across projects.** The shared store has an `inbox/` for questions one project wants another to answer. It is kept separate from your issue tracker on purpose: memory stays memory, and the backlog (features, slices, bugs) lives in issues.
+
+This repository is the empty template for both. You create one shared-memory repository for yourself or your team, and one memory folder per project, all from `framework/`.
+
 ### Using it yourself
 
 The fastest route is to point your agent at this repository (see "For agents" below). To do it by hand:

@@ -37,6 +37,7 @@ The files are written for Claude Code's file layout (`.claude/agents/`, `.claude
 | `log-dispatch-usage-foreground.sh` | PostToolUse hook (`Task\|Agent`) | Captures real token usage for foreground dispatches. |
 | `nudge-memory-write.sh` | Stop hook | One nudge if code changed but memory didn't. |
 | `guard-external-comms.sh` | Optional PreToolUse hook | Only the `comms` role may send or publish outside the project. |
+| `backbone_map.py`, `backbone_lex.py`, `backbone_python.py` | Generator (not a hook) | Builds the required codebase map in `docs/backbone/` (file sizes, split flags, test:production ratio per group). Deterministic, stdlib-only. `--check` exits 0 current, 1 stale, 2 usage; run it in the test runner and CI. `test_backbone_map.py` is its test suite. |
 | `log-background-dispatch-usage.sh`, `sweep-subagent-usage.sh`, `orchestrator-usage.sh`, `slice-cleanup.sh`, `transcript-usage.jq` | Orchestrator helpers | Not hooks. Never wire them. |
 
 All hook scripts are guardrails, not security boundaries. Unit-test each against synthetic JSON payloads (must-block exits 2, must-allow exits 0) before wiring it in.
@@ -52,6 +53,7 @@ All hook scripts are guardrails, not security boundaries. Unit-test each against
    ```
 2. Bootstrap the memory system (`cp -r framework /path/to/project/.claude/memory`) and follow [`../framework/README.md`](../framework/README.md). Run `validate.py` once; it should print `OK`.
 3. Copy the four skills into `.claude/skills/`.
+   Also copy the backbone map generator and its config: `cp agent-framework/scripts/backbone_*.py /path/to/project/scripts/`, `cp agent-framework/templates/backbone.json.template /path/to/project/backbone.json` (edit the group paths), and `cp framework/templates/config.json.template /path/to/project/.claude/memory/config.json` (set `start_date` to today; it turns on `require_slice_stats`). A language the generator does not parse natively can use a plugin from `stack-overlays/` (a C# one ships). Run `python3 scripts/backbone_map.py`, commit `docs/backbone/`, and wire `--check` into the test runner and CI. The map is required: `slice-cleanup` reports NOT READY without it.
 4. Wire hooks in `.claude/settings.json` (not agent frontmatter: per-agent frontmatter hooks need interactive workspace trust and silently never fire in non-interactive sessions). Anchor every command to `$CLAUDE_PROJECT_DIR`, never `./scripts/...`, so it works from worktrees and subdirectories. The dispatch matcher is `Task|Agent`.
    ```json
    {

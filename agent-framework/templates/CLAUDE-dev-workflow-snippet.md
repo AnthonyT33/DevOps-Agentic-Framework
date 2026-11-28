@@ -47,6 +47,13 @@ through that loop — see the **right-sizing-files** skill and
 Standing non-functional constraints section) for the lightweight process
 that applies instead.
 
+The codebase map in `docs/backbone/` is generated, never hand-edited: run
+`python3 scripts/backbone_map.py` before the unfiltered test run and commit the
+output; resolve a merge conflict there only by regenerating. `testing/` files are
+test files (only `test-writer` edits them), `production/` files are the
+implementer's, and the directory itself belongs to the generator. CI runs
+`--check` and never commits. `architect` reads `docs/backbone/README.md` first.
+
 See the **memory-system** skill for this project's local memory store
 (`.claude/memory/`) and the cross-project shared memory repo
 (your shared-memory repo; URL/path above) — what each holds, the pre-flight search routine

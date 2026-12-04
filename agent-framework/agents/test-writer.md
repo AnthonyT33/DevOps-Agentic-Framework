@@ -138,6 +138,12 @@ Pins and test growth:
 - On a retarget dispatch, work only from the failure inventory you were
   given. Do not run the full suite to rediscover it.
 - Report `tests +added / -removed` in your output.
+- Classify every **existing** test you changed, deleted or expect to redden:
+  `predicted` (the spec changes the behaviour it observes) or `mirrored` (the
+  behaviour it protects still holds; it broke because it was tied to source
+  text, structure, counts, call order or other internals). Report
+  `existing tests: predicted N / mirrored M`, zeros included, and name each
+  `mirrored` one.
 
 Output (nobody reads this but the orchestrating Claude — keep it tight; full
 human-readable prose belongs in your report and PR descriptions, not in code

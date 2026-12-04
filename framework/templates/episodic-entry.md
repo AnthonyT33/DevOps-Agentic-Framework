@@ -72,6 +72,13 @@ confidence: medium
 # slice; this is velocity, not cost, and measures dispatch-start to
 # episodic-entry-write, not dispatch-start to merge.
 # slice_started_at: 2026-09-27T01:15:00Z
+# Existing tests this slice broke or changed, from the test-writer's report
+# and the retarget step: `predicted` = the spec changed the behaviour they
+# observe; `mirrored` = the behaviour still holds and they broke only because
+# they were tied to implementation. Record zeros. Omit for a slice with no
+# test-writer dispatch.
+# test_churn_predicted: 0
+# test_churn_mirrored: 0
 # Use instead of the two stats fields above when the slice's usage logs are
 # genuinely unavailable (e.g. the checkout that ran the dispatches is gone).
 # Must be a non-empty reason; it satisfies `require_slice_stats`.

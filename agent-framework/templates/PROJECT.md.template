@@ -115,6 +115,17 @@ consider, delete what doesn't apply and add what does:]
   apply `right-sizing-files` and write "split first" (a structural split slice)
   or one line on why not. [Name the groups and any extra thresholds here.]
 
+- **Journey map (optional, recommended for any app with screens)** —
+  `docs/journeys/` is a generated map of screens, navigation edges and backend
+  calls per screen, built by `scripts/journey_map.py` from `.claude/journeys.json`
+  (extractor: [name it, e.g. `expo_router`]). Never hand-edited; hand-written
+  notes go in `docs/journeys/NOTES.md`, which the generator never touches. The
+  orchestrator regenerates it with the backbone map; `--check` is report-only
+  [or: gates `slice-cleanup.sh` with `JOURNEY_MAP_GATE=1`]. `ui-designer` states
+  intended journeys, `architect` writes acceptance criteria for a changed step,
+  `reviewer` and `qa` judge the map's findings. [Name the entry routes (reached
+  by app start or deep link) here.]
+
 ## Pin registry (test pins that must stay cheap to retarget)
 
 - Migration manifest: `[path of the ONE test file that lists every migration filename]` (ordered, exact `toEqual` against the directory listing; the only file that lists migrations).

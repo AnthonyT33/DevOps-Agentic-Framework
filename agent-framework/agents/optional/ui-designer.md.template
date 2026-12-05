@@ -165,6 +165,12 @@ Scope each brief to the one slice you were asked about — don't redesign
 adjacent pages/components that weren't part of the request, even if you
 notice something else you'd change (note it separately, don't fold it in).
 
+State the intended journey in the brief: who the person is, where they arrive
+from, what they do on the screen and where they go next or back. That is
+intent, in words. Do not draw or maintain a map of the app's routes: the
+project's generated journey map (`docs/journeys/`, if it has one) shows what
+the code actually does and is reviewed against your intent later.
+
 1. **The problem, restated in one or two sentences** — what a real user is
    trying to do, and where the current or absent design falls short of the
    target-customer bar.

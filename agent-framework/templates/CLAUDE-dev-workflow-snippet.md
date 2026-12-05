@@ -54,6 +54,18 @@ test files (only `test-writer` edits them), `production/` files are the
 implementer's, and the directory itself belongs to the generator. CI runs
 `--check` and never commits. `architect` reads `docs/backbone/README.md` first.
 
+If the project has a user-facing flow of screens, it can also keep a generated
+journey map (`docs/journeys/`, optional but recommended): run
+`python3 scripts/journey_map.py` next to the backbone map and commit the output;
+`python3 scripts/journey_map.py --check` runs alongside `backbone_map.py --check`
+(CI, the test runner, `slice-cleanup.sh`). It is report-only by default: a stale
+map or a finding (no inbound navigation, target matches no route, backend call
+no route reaches) is raised in review, and does not block `slice-cleanup.sh`
+unless the project opts in with `JOURNEY_MAP_GATE=1`. Findings are mechanical
+(a helper-built route reads as unresolved), so a human or `reviewer` judges
+them. `architect`, `reviewer`, `qa` and `ui-designer` use it as their agent
+files describe.
+
 See the **memory-system** skill for this project's local memory store
 (`.claude/memory/`) and the cross-project shared memory repo
 (your shared-memory repo; URL/path above) — what each holds, the pre-flight search routine

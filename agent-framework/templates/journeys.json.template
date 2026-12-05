@@ -1,0 +1,15 @@
+{
+  "extractor": "expo_router",
+  "routes_root": "app",
+  "scan_roots": ["app", "src"],
+  "exclude": [],
+  "extensions": [".tsx", ".ts", ".jsx", ".js"],
+  "follow_depth": 3,
+  "entry_routes": ["/"],
+  "navigation": {
+    "calls": ["router.push", "router.replace", "router.navigate", "router.dismissTo"],
+    "jsx_href": ["Link", "Redirect"]
+  },
+  "backend": [],
+  "catalog": []
+}

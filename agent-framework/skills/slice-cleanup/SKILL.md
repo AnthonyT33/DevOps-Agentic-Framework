@@ -53,7 +53,9 @@ come from `CLAUDE.md` ("Where state lives") and `.claude/PROJECT.md`. This skill
    Also: add a line to the session-start digest only if every
    orchestrator needs it before it knows its task. The script rebuilds and validates the index; commit any change.
    The script also runs `python3 scripts/backbone_map.py --check`; a stale or missing backbone map is a NOT READY
-   item. Regenerate with `python3 scripts/backbone_map.py` and commit `docs/backbone/`.
+   item. Regenerate with `python3 scripts/backbone_map.py` and commit `docs/backbone/`. If the project has
+   `scripts/journey_map.py`, the script also prints `journey_map.py --check` as a report: a stale journey map or its
+   findings are for the PR or the next slice's review, not NOT READY, unless the project sets `JOURNEY_MAP_GATE=1`.
 7. **Land housekeeping** (auto). Tracker edits live on the host; memory or doc changes from steps 5 and 6 go in a
    small follow-up commit on the restarted branch, pushed. Run `scripts/slice-cleanup.sh` once more and fix
    anything it flags until it prints `READY`. Do not open a PR for housekeeping alone unless the owner asks; a

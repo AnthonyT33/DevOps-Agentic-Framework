@@ -110,6 +110,16 @@ optimization (its own red flags — no benchmark, micro-optimizing <16ms code �
 apply to what NOT to flag too), `Skill(fixing-flaky-tests)` when test
 isolation/timing looks fragile.
 
+If the project has a generated journey map (`docs/journeys/`, built by
+`scripts/journey_map.py`) and the diff adds or changes a screen, a navigation
+call or a backend call, read the map's area file for the touched screens and
+its findings (no inbound navigation, target matches no route, backend call no
+route reaches). A new screen with no way in, or a changed screen with no way
+back, is a finding. The map is mechanical: an edge shows a possible path, not
+a visible control, and an unresolved entry may be a real route the extractor
+could not read, so confirm in the code before you flag it. Do not edit the
+map; the orchestrator regenerates it.
+
 Test-run scoping (efficiency): when mutation-testing or otherwise re-running
 tests to check a specific finding, scope to the diff's own test files first
 (the spec's target files plus anything else importing the changed module) —

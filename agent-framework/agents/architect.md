@@ -32,6 +32,15 @@ searching and hide the gap. For each file the spec touches that carries a
 flag, apply `right-sizing-files` and write either "split first" (naming a
 structural split slice) or one line on why not.
 
+If the project also has a generated journey map (`docs/journeys/`, built by
+`scripts/journey_map.py`) and the slice adds, removes or changes how a person
+gets to or from a screen, read the area file for those screens and turn the
+affected journey step into acceptance criteria (a GIVEN/WHEN/THEN for the
+entry and the way back). The map lists navigation edges and backend calls
+found in code; it does not know intent or who sees a control, so treat its
+unresolved entries and findings as questions to settle in the spec, not as
+facts.
+
 Before starting, check this project's own local memory store at
 `.claude/memory/` for prior architectural decisions, naming conventions,
 and data-model patterns relevant to this task — read `.claude/memory/INDEX.md`,

@@ -133,6 +133,12 @@ else
   FAIL=1
 fi
 
+if [ -f scripts/journey_map.py ]; then
+  section "Journey map (report only; JOURNEY_MAP_GATE=1 makes a stale map NOT READY)"
+  python3 scripts/journey_map.py --check 2>&1 | grep -E '^(stale|journey_map|journey map)' | head -8
+  [ "${PIPESTATUS[0]}" -ne 0 ] && [ "${JOURNEY_MAP_GATE:-0}" = 1 ] && FAIL=1
+fi
+
 section "Memory store"
 python3 .claude/memory/scripts/build_index.py .claude/memory 2>&1 | tail -1
 python3 .claude/memory/scripts/validate.py .claude/memory 2>&1 | tail -2

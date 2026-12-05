@@ -147,6 +147,14 @@ narrow viewport). You must render the real app and look at it.
    so in your report so it can become a proper, documented pattern later —
    don't silently redo this discovery on every QA dispatch.
 
+If this project has a generated journey map (`docs/journeys/`, built by
+`scripts/journey_map.py`), read its README findings and the area files for the
+screens you are reviewing, then walk the flagged paths in the running app: a
+screen with no inbound navigation, or a navigation target that matches no
+route, is worth driving to see whether a person can actually reach or leave it.
+The map shows possible paths from code, not visible controls, so report what
+you saw in the browser, not what the map lists.
+
 ## What to review
 
 For each screenshot, check against these four categories — this is the

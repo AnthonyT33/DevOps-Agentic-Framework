@@ -6,6 +6,9 @@ navigation targets, backend call sites, relative imports and catalog keys. Stdli
 Contract used by journey_map.py: classify(), analyze(), match_route(), display_target(), resolve_import(),
 catalog_names().
 
+Lexing and module structure (per-name `uses`, `symbols`, `module`) live in the sibling journey_ts_scopes.py, loaded by
+path.
+
 Next.js rules:
 - page.* and route.* files are both `route` nodes (a request handler is a route, so a form post, its redirect and
   its RPC calls read as one journey); the file name tells them apart. layout.* files are `layout` nodes that keep
@@ -13,6 +16,9 @@ Next.js rules:
   other file name (page.test, not-found, ...) is not a route file.
 - An `<a>` or `<form>` contributes its top-level `href=` and `action=` attributes, each one navigation fact whose
   verb is the tag name. `data-action=` and `formAction=` are not read.
+- A conditional navigation argument (`c ? "/a" : "/b"`) is one navigation fact per branch; `?.` and `??` are not
+  conditionals, a conditional inside a template placeholder is not split, and an unresolvable branch is reported
+  unresolved.
 - A configured call or backend name is not read when it is a member of another object (`NextResponse.redirect(`,
   `ctx.supabase.rpc(`) or when it is being declared (`function redirectResponse(`).
 
@@ -21,101 +27,29 @@ Known limits (report-only, by design):
 - `Location:` header literals in a response are not read.
 - Colocated `*.test.ts(x)` files under the scan roots are scanned: the core's exclude matches path prefixes only.
 - An unescaped apostrophe in JSX text starts a string that blanks the rest of its line, including an href on it.
+- The module-level code of a file imported for a name the reached function never references is not included.
 - Parallel, intercepting and catch-all routes are not modelled; a catch-all reads as one dynamic segment.
 """
+import importlib.util
+import os
 import posixpath
 import re
 
-# ---------------------------------------------------------------- lexing
 
-_CODE_TOKEN = re.compile(r"//|/\*|['\"`]")
-_EXPR_TOKEN = re.compile(r"//|/\*|['\"`{}]")
-
-
-def _blank(out, start, end):
-    if out is not None:
-        for idx in range(start, end):
-            if out[idx] != '\n':
-                out[idx] = ' '
+def _load_scopes():
+    """Loads the sibling journey_ts_scopes.py by path, so sys.path (and PYTHONSAFEPATH) is irrelevant."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'journey_ts_scopes.py')
+    spec = importlib.util.spec_from_file_location('journey_ts_scopes', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
-def _quoted(text, i, quote, out, lits):
-    """A single-line string: it ends at its closing quote or at the newline, whichever comes first."""
-    n = len(text)
-    k = i + 1
-    while k < n and text[k] != quote and text[k] != '\n':
-        k += 2 if text[k] == '\\' else 1
-    k = min(k, n)
-    _blank(out, i + 1, k)
-    if k < n and text[k] == quote:
-        if lits is not None:
-            lits[i] = k + 1
-        return k + 1
-    return k
-
-
-def _template(text, i, out, lits):
-    n = len(text)
-    k = i + 1
-    while k < n and text[k] != '`':
-        if text[k] == '\\':
-            k += 2
-        elif text.startswith('${', k):
-            k = _scan(text, k + 2, None, None, True)
-        else:
-            k += 1
-    k = min(k, n)
-    _blank(out, i + 1, k)
-    if k < n:
-        if lits is not None:
-            lits[i] = k + 1
-        return k + 1
-    return k
-
-
-def _scan(text, i, out, lits, in_expr):
-    """Walks code from i. With in_expr it stops after the `}` that closes a template placeholder."""
-    n = len(text)
-    depth = 0
-    pattern = _EXPR_TOKEN if in_expr else _CODE_TOKEN
-    while i < n:
-        m = pattern.search(text, i)
-        if not m:
-            return n
-        i = m.start()
-        tok = m.group(0)
-        if tok == '//':
-            j = text.find('\n', i)
-            end = n if j < 0 else j
-            _blank(out, i, end)
-            i = end
-        elif tok == '/*':
-            j = text.find('*/', i + 2)
-            end = n if j < 0 else j + 2
-            _blank(out, i, end)
-            i = end
-        elif tok == '{':
-            depth += 1
-            i += 1
-        elif tok == '}':
-            if depth == 0:
-                return i + 1
-            depth -= 1
-            i += 1
-        elif tok == '`':
-            i = _template(text, i, out, lits)
-        else:
-            i = _quoted(text, i, tok, out, lits)
-    return n
-
-
-def lex(text):
-    """Returns (blanked, literals): comments and literal interiors become spaces (newlines kept, quotes kept);
-    literals maps the start of each closed string or template to the index after its closing quote."""
-    out = list(text)
-    lits = {}
-    _scan(text, 0, out, lits, False)
-    return ''.join(out), lits
+scopes = _load_scopes()
+lex = scopes.lex
+_IDENT = scopes.IDENT
+_OPEN = scopes.OPEN
+_CLOSE = scopes.CLOSE
 
 
 # ---------------------------------------------------------------- routes
@@ -165,7 +99,6 @@ def display_target(target):
 
 # ---------------------------------------------------------------- targets
 
-_IDENT = r'[A-Za-z_$][\w$]*'
 _CONST = re.compile(r'\bconst\s+(' + _IDENT + r')\s*(?::[^=;\n]+)?=(?!=)')
 
 
@@ -279,11 +212,52 @@ def _resolve(text, lits, consts, start, end):
     return None
 
 
+def _conditional(blanked, start, end):
+    """(question, colon) of the first depth-0 `?` that is not `?.` or `??`, with its matching `:`; or None."""
+    depth = 0
+    nest = 0
+    q = -1
+    k = start
+    while k < end:
+        ch = blanked[k]
+        if ch in _OPEN:
+            depth += 1
+        elif ch in _CLOSE:
+            depth -= 1
+        elif depth == 0 and ch == '?':
+            after = blanked[k + 1:k + 2]
+            if after == '?' or (after == '.' and not blanked[k + 2:k + 3].isdigit()):
+                k += 2
+                continue
+            if q < 0:
+                q = k
+            else:
+                nest += 1
+        elif depth == 0 and ch == ':' and q >= 0:
+            if nest == 0:
+                return q, k
+            nest -= 1
+        k += 1
+    return None
+
+
+def _branches(text, blanked, lits, consts, start, end, branch=False):
+    """(expression, target) for each literal branch of a navigation argument; an argument that is not a
+    conditional is its own single branch. A branch inside one pair of parentheses is unwrapped first."""
+    while start < end and blanked[start].isspace():
+        start += 1
+    while end > start and blanked[end - 1].isspace():
+        end -= 1
+    if branch and blanked[start:start + 1] == '(' and scopes.match(blanked, start) == end - 1:
+        return _branches(text, blanked, lits, consts, start + 1, end - 1, True)
+    cond = _conditional(blanked, start, end)
+    if cond is None:
+        return [(_flat(text[start:end]), _resolve(text, lits, consts, start, end))]
+    return (_branches(text, blanked, lits, consts, cond[0] + 1, cond[1], True)
+            + _branches(text, blanked, lits, consts, cond[1] + 1, end, True))
+
+
 # ---------------------------------------------------------------- call sites
-
-_OPEN = '([{'
-_CLOSE = ')]}'
-
 
 def _first_arg(blanked, pos):
     """Bounds of the first argument of a call whose `(` ends just before pos; None when empty."""
@@ -401,8 +375,8 @@ def analyze(text, cfg):
                 continue
             bounds = _first_arg(blanked, m.end())
             if bounds:
-                nav.append((name.rsplit('.', 1)[-1], _flat(text[bounds[0]:bounds[1]]),
-                            _resolve(text, lits, consts, *bounds)))
+                nav.extend((m.start(), (name.rsplit('.', 1)[-1], expr, target))
+                           for expr, target in _branches(text, blanked, lits, consts, *bounds))
     for name in cfg['navigation']['jsx_href']:
         for m in re.finditer(r'<' + re.escape(name) + r'(?![\w$.:-])', blanked):
             end = _tag_bounds(blanked, m.end())
@@ -411,7 +385,8 @@ def analyze(text, cfg):
             for attr in ('href', 'action'):
                 bounds = _attr_value(blanked, lits, m.end(), end, attr)
                 if bounds:
-                    nav.append((name, _flat(text[bounds[0]:bounds[1]]), _resolve(text, lits, consts, *bounds)))
+                    nav.extend((m.start(), (name, expr, target))
+                               for expr, target in _branches(text, blanked, lits, consts, *bounds))
     calls = []
     for entry in cfg['backend']:
         if 'call' in entry:
@@ -423,12 +398,15 @@ def analyze(text, cfg):
                     continue
                 s, e = bounds
                 literal = s in lits and lits[s] == e and '${' not in text[s:e]
-                calls.append((entry['kind'], text[s + 1:e - 1] if literal else None, _flat(text[s:e])))
+                calls.append((m.start(), (entry['kind'], text[s + 1:e - 1] if literal else None, _flat(text[s:e]))))
         else:
             pattern = r'(?<![\w$])' + _dotted(entry['member_of']) + r'\s*\.\s*(' + _IDENT + r')\s*\('
             for m in re.finditer(pattern, blanked):
-                calls.append((entry['kind'], m.group(1), m.group(1)))
-    return {'imports': _imports(text, blanked, lits), 'nav': nav, 'calls': calls}
+                calls.append((m.start(), (entry['kind'], m.group(1), m.group(1))))
+    result = {'imports': _imports(text, blanked, lits), 'nav': [fact for _, fact in nav],
+              'calls': [fact for _, fact in calls]}
+    result.update(scopes.structure(text, blanked, lits, nav, calls))
+    return result
 
 
 def resolve_import(spec, importer, extensions, exists):

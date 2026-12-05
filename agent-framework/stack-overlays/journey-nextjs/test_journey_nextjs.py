@@ -34,11 +34,12 @@ _TOOL = tempfile.mkdtemp(prefix='journey-nextjs-tool-')
 for _name in ('journey_map.py', 'journey_render.py'):
     shutil.copy(os.path.join(_CORE_DIR, _name), _TOOL)
 shutil.copy(EXTRACTOR, _TOOL)
+shutil.copy(os.path.join(HERE, 'journey_ts_scopes.py'), _TOOL)
 CORE = os.path.join(_TOOL, 'journey_map.py')
+SCRIPTS = _TOOL  # the private copy that holds the core, render, extractor and sibling (other test files copy from it)
 
-
-def tearDownModule():
-    shutil.rmtree(_TOOL, ignore_errors=True)
+import atexit  # noqa: E402  (the other test files share this directory, so clean up at exit, not per module)
+atexit.register(shutil.rmtree, _TOOL, True)
 
 ENV = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1', PYTHONUTF8='1',
            PYTHONDONTWRITEBYTECODE='1')

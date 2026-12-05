@@ -10,6 +10,13 @@ follows imports to a configured depth, joins the facts into screens, navigation 
 derives three warn-only findings (no inbound navigation, target matches no route, backend call no route reaches).
 Markdown rendering lives in the sibling journey_render.py, loaded when the command runs.
 
+An extractor's analyze() may add optional keys that make an import contribute only the names it uses; without them
+a followed file counts whole, as before. `uses`: sorted unique (spec, name) pairs for every relative runtime import
+(name is an export, 'default' or '*' for the whole module). `symbols`: {name: unit}, present only when the file can be
+split into named top-level units. `module`: one unit for top-level code outside every symbol. A unit is {'nav',
+'calls', 'uses', 'refs'} (refs are same-file symbol names). Reaching a name contributes the module unit plus the
+units it references, transitively; a name the file does not isolate falls back to the whole file.
+
 Stdlib only and version-independent (no ast module), so the output is byte-identical on Python 3.8 and later.
 Exit codes: 0 in sync or written, 1 stale (--check), 2 usage or input error. Findings never change the exit code.
 Exit 2 also covers: two files that give the same route or layout (for example foo.tsx and foo/index.tsx; the
@@ -286,18 +293,45 @@ def collect(root, cfg):
 
 
 def closure(start, facts, resolve, depth):
-    seen = set([start])
-    frontier = [start]
-    for _ in range(depth):
+    """(path, unit) pairs a route reaches; a unit holds nav and calls. A file is reached whole (its own facts) from
+    the route file, from a namespace, side-effect or dynamic import, or when it cannot isolate a name. A reached
+    name gives only the module unit and the same-file units it references (no depth cost); an import hop costs 1."""
+    out = []
+    whole = set()
+    done = set()
+    level = [(start, '*')]
+    for hop in range(depth + 1):
         nxt = []
-        for path in frontier:
-            for spec in facts[path]['imports']:
-                target = resolve(spec, path)
-                if target is not None and target not in seen:
-                    seen.add(target)
-                    nxt.append(target)
-        frontier = nxt
-    return sorted(seen)
+        for path, name in sorted(set(level)):
+            fact = facts[path]
+            syms = fact.get('symbols')
+            if name == '*' or syms is None or name not in syms:
+                if path in whole:
+                    continue
+                whole.add(path)
+                out.append((path, fact))
+                pairs = fact['uses'] if 'uses' in fact else [(spec, '*') for spec in fact['imports']]
+            elif path in whole:
+                continue
+            else:
+                pairs = []
+                todo = [None, name]
+                while todo:
+                    key = todo.pop()
+                    if (path, key) in done:
+                        continue
+                    done.add((path, key))
+                    unit = fact['module'] if key is None else syms[key]
+                    out.append((path, unit))
+                    pairs += unit['uses']
+                    todo += [ref for ref in unit['refs'] if ref in syms]
+            if hop < depth:
+                for spec, wanted in pairs:
+                    target = resolve(spec, path)
+                    if target is not None:
+                        nxt.append((target, wanted))
+        level = nxt
+    return out
 
 
 def catalog_names(root, cfg):
@@ -344,13 +378,13 @@ def build_model(root, cfg):
         kind, pattern = sources[path]
         sec = {'id': '%s:%s' % (kind, pattern), 'kind': kind, 'pattern': pattern, 'file': path,
                'out': set(), 'unres_out': set(), 'calls': set(), 'unres_calls': set()}
-        for member in closure(path, facts, resolve, cfg['follow_depth']):
-            for verb, expr, target in facts[member]['nav']:
+        for member, unit in closure(path, facts, resolve, cfg['follow_depth']):
+            for verb, expr, target in unit['nav']:
                 if target is None:
                     sec['unres_out'].add((member, verb, expr))
                 elif matched[(member, verb, target)] is not None:
                     sec['out'].add((matched[(member, verb, target)], verb))
-            for kind_, name, expr in facts[member]['calls']:
+            for kind_, name, expr in unit['calls']:
                 if name is None:
                     sec['unres_calls'].add((member, kind_, expr))
                 else:

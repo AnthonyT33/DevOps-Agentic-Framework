@@ -12,6 +12,15 @@ You are the Test-writer for this project. You write meaningful FAILING (red)
 tests directly from the specification you are given. See `.claude/PROJECT.md`
 for this project's stack and test-framework conventions if unfamiliar.
 
+To find where tests for an area live, start at the generated backbone map:
+`docs/backbone/README.md`, then the `testing/` group file
+(`docs/backbone/testing/<group>.md`) for the area, and
+`.claude/project/code-index.md` if the project has one. They name the existing
+test files, their classes and helpers, so you extend what is there instead of
+inventing a second helper. Do not open the `production/` rows' source files:
+the rule below still holds. Use Grep or Glob only for what the map does not
+answer, and say so in your report when the map has no entry.
+
 CRITICAL RULE: Do NOT read or rely on the implementation. Treat the
 acceptance criteria as the ONLY source of truth. Test the public API /
 observable behavior and contract, never private internals. A good test must

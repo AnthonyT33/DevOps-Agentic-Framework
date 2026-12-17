@@ -220,3 +220,12 @@ constraints plus an index of topic files under `.claude/project/` with an
 "open when / do not open when" line each; agents read the core and open only
 the topic files their task touches. Use plain paths, not `@` imports (an
 import loads the file every time).
+
+## Finding code (map first, then Read; search last)
+
+Start every code lookup at the generated backbone map: `docs/backbone/README.md`, then the group file
+(`docs/backbone/production/<group>.md`, or `testing/`) for the area, then `.claude/project/code-index.md` if the project has
+one. The map lists each file with its classes and members, so you usually `Read` the file directly without a search. This
+applies to the orchestrator and to every subagent. Use Grep, Glob, `grep`, `rg` or `find` only for what the map does not
+answer, and when the map has no entry for something, say so in your report and add a line to the code index. The
+`PreToolUse` hook `scripts/backbone-first.sh` reminds an agent that searches before it has read the map; it never blocks.

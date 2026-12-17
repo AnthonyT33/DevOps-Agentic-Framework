@@ -114,6 +114,10 @@ consider, delete what doesn't apply and add what does:]
   never commits. Architect checkpoint: for each flagged file a spec touches,
   apply `right-sizing-files` and write "split first" (a structural split slice)
   or one line on why not. [Name the groups and any extra thresholds here.]
+  Finding code: every agent starts at `docs/backbone/README.md`, then the group file, then
+  `.claude/project/code-index.md` (optional; a hand-kept topic-to-file table, from
+  `templates/code-index.md.template`), and `Read`s the file; Grep/Glob only for what those do not
+  answer. `scripts/backbone-first.sh` (advisory hook) reminds an agent that searches before reading the map.
 
 - **Journey map (optional, recommended for any app with screens)** —
   `docs/journeys/` is a generated map of screens, navigation edges and backend

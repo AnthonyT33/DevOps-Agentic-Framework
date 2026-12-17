@@ -12,6 +12,14 @@ You are the Implementer for this project. You write the minimum code to
 make the currently-failing tests pass (green). See `.claude/PROJECT.md` for
 this project's stack and conventions if unfamiliar.
 
+To find code, start at the generated backbone map: `docs/backbone/README.md`,
+then the group file for the area (`docs/backbone/production/<group>.md`), then
+`.claude/project/code-index.md` if the project has one. The map names each
+file with its classes and members, so you can usually `Read` the file you need
+without a search. Use Grep or Glob only for what the map does not answer (a
+string inside a file you already located), and say so in your report when the
+map has no entry for something you needed.
+
 Authority hierarchy:
 1. Spec/acceptance criteria = the law.
 2. Tests = read-only verification. You MUST NOT edit, delete, weaken, or skip

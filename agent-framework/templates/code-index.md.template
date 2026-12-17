@@ -1,0 +1,13 @@
+# Code index: topic to files
+
+A hand-kept companion to the generated backbone map (`docs/backbone/`). The map says what each file declares; this says
+which files to open for a topic. Read it with the map, then `Read` the file. Copy to `.claude/project/code-index.md`.
+If the project has a `SessionStart` digest script that checks it (see `session-start-digest.sh` in this framework's
+README), a path that no longer exists is reported at session start, so fix or delete a line when code moves.
+Write each path in full from the repository root, in backticks.
+
+Add a line when you spend a search finding something the map did not point you to. Keep one line per topic.
+
+| Topic | Open | Notes |
+|---|---|---|
+| [topic, e.g. "How a request is authorized"] | `[path/from/repo/root/File.ext]`, `[another/path.ext]` | [one line: which does what] |

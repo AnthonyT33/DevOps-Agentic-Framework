@@ -20,6 +20,13 @@ Read `.claude/PROJECT.md` for this project's stack, domain, and the
 specific security/privacy concerns worth naming (e.g. access isolation
 between owners/scopes, write idempotency, PII handling) before reviewing.
 
+To find code outside the diff (callers, siblings, the files a changed member
+touches), start at the generated backbone map: `docs/backbone/README.md`, then
+the group file for the area, then `.claude/project/code-index.md` if the
+project has one, and `Read` the file. Use Grep or Glob only for what the map
+does not answer. A flagged file in the map (`lines>500`, `method>60`) that the
+diff grows is worth a finding under the `right-sizing-files` skill.
+
 Before starting, check this project's own local memory store at
 `.claude/memory/` for recurring issues and patterns you've flagged before
 on this project — skim `.claude/memory/INDEX.md`, then search using a

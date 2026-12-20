@@ -13,7 +13,7 @@ The files are written for Claude Code's file layout (`.claude/agents/`, `.claude
 | `agents/implementer.md` | Writes the minimum code to make the tests pass. Cannot edit test files (hook-enforced). |
 | `agents/reviewer.md` | Adversarial review in a fresh context: sees spec, tests and diff, never the implementer's reasoning. Critiques, does not fix. |
 | `agents/optional/*.md.template` | Eight roles outside the TDD loop: `qa`, `ui-designer`, `analytics`, `marketing`, `administrative-assistant`, `accountant`, `db-admin`, `comms`. Fill placeholders before use. |
-| `skills/dev-workflow-loop/` | The orchestrator's loop, model escalation, and usage accounting. |
+| `skills/dev-workflow-loop/` | The orchestrator's loop, model escalation, and usage accounting. `SKILL.md` is the short operating text; `reference.md` holds the rationale (dispatch-splitting, token accounting, "Why this shape", pin rules) and is read on demand. |
 | `skills/memory-system/` | Project-local vs shared memory: what each holds, the pre-flight search routine, who writes. |
 | `skills/right-sizing-files/` | When a growing file should actually be split. |
 | `skills/slice-cleanup/` | End-of-slice cleanup and hand-off. |

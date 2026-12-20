@@ -80,8 +80,8 @@ this section only covers how it plugs into *this* project's loop.
   step 6.
 - **Dispatch usage rollup (real token/duration numbers, same
   local-log-to-durable-frontmatter pattern):** every real usage number this
-  session captured (see the dev-workflow-loop skill's "Token accounting"
-  section) lands in a local, gitignored
+  session captured (see the dev-workflow-loop skill's `reference.md`
+  "Token accounting" section) lands in a local, gitignored
   `.claude/memory/.dispatch_usage_log.jsonl` — never committed, gone once
   the checkout ends. Before writing this task's episodic entry at step 6,
   run `python3 .claude/memory/scripts/stats.py .claude/memory

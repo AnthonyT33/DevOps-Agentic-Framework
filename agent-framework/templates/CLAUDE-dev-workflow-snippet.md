@@ -58,9 +58,16 @@ If your stack has its own write-authority mechanics (a migration tool, an IaC ap
 - Base branch is `[BASE BRANCH, e.g. main]`. One PR per coherent chunk of work,
   not per session or per commit. Every completed slice ends in a PR unless the
   owner says otherwise; do not ask.
-- When the PR is open and ready, send the owner a `PushNotification` (one line:
-  PR number, what it delivers, verification status), then
-  `subscribe_pr_activity`; unsubscribe once it is merged or closed.
+- Open the PR as soon as the slice is done. Send the owner a `PushNotification`
+  (one line: PR number, what it delivers, verification status), then
+  `subscribe_pr_activity`; unsubscribe once it is merged or closed. A second
+  notification goes out when `slice-cleanup` is done and the next-session
+  prompt is ready. Notify otherwise only for a legitimate question: once given
+  a slice prompt, run it to the end.
+- A PR in the shared-memory repo is reviewed and merged by a separate hourly
+  agent: subscribe to it for its feedback, never merge it yourself.
+- Scheduled follow-ups (`send_later`, scheduled tasks) fire into the current
+  session; the owner starts new sessions.
 - If the session's branch already has an open PR, keep pushing to it.
 - Every slice PR body ends with a **`## Next slice`** section: the next slice
   (chosen by the MVP rule below), its issue, and why. Update status docs in the
@@ -84,7 +91,9 @@ If your stack has its own write-authority mechanics (a migration tool, an IaC ap
   `post-mvp` item only if it blocks that, is a privacy, safety or consent bug,
   or the owner asks. At most one `deferred` issue per feature and one
   hardening-only slice in four.
-- **Starting a session:** if the owner names a slice, start there; otherwise
+- **Starting a session:** check the framework version first (compare the
+  shared-memory clone's `VERSION` with `.claude/AGENT_FRAMEWORK_VERSION`, after a
+  `git pull`; the dev-workflow-loop skill has the steps). If the owner names a slice, start there; otherwise
   read the latest merged PR's `## Next slice`, then open issues (`owner-action`
   first). Search issues, PRs and branches for the same item before dispatching
   `architect`.

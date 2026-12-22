@@ -1,0 +1,22 @@
+# Copy to .github/dependabot.yml in the new project, keep only the ecosystems the
+# project uses (delete the rest), and drop this header. Dependabot opens one grouped
+# PR per ecosystem per week, so the open-PR list stays short. Pick the directory
+# that holds each manifest. Remove the whole file if the repo has no dependencies.
+version: 2
+updates:
+  - package-ecosystem: npm            # package.json (also pnpm, yarn)
+    directory: "/"
+    schedule: { interval: weekly }
+    groups:
+      minor-and-patch: { update-types: [minor, patch] }
+  - package-ecosystem: pip            # requirements*.txt, pyproject.toml
+    directory: "/"
+    schedule: { interval: weekly }
+    groups:
+      minor-and-patch: { update-types: [minor, patch] }
+  - package-ecosystem: nuget          # *.csproj
+    directory: "/"
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions # workflow action versions
+    directory: "/"
+    schedule: { interval: weekly }

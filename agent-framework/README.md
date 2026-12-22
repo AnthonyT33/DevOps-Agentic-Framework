@@ -16,7 +16,7 @@ The files are written for Claude Code's file layout (`.claude/agents/`, `.claude
 | `skills/dev-workflow-loop/` | The orchestrator's loop, model escalation, and usage accounting. `SKILL.md` is the short operating text; `reference.md` holds the rationale (dispatch-splitting, token accounting, "Why this shape", pin rules) and is read on demand. |
 | `skills/memory-system/` | Project-local vs shared memory: what each holds, the pre-flight search routine, who writes. |
 | `skills/right-sizing-files/` | When a growing file should actually be split. |
-| `skills/slice-cleanup/` | End-of-slice cleanup and hand-off. |
+| `skills/slice-cleanup/` | End-of-slice cleanup (squash-merged worktrees included) and hand-off, with a push notification when the next-session prompt is ready. |
 | `scripts/` | Hook scripts and orchestrator helpers (see the table below). |
 | `commands/stats.md.template` | A `/stats` slash command for loop progress and token usage. |
 | `templates/` | `PROJECT.md` skeleton, orchestrator `CLAUDE.md` snippets, PR template. |
@@ -86,7 +86,7 @@ All hook scripts are guardrails, not security boundaries. Unit-test each against
    Merge into any existing `settings.json`. Set `SHARED_MEMORY_URL` (and `SHARED_MEMORY_DIR` if not `$HOME/shared-memory`) for `ensure-shared-memory.sh`, or drop that hook if you have no shared store.
 5. Copy `templates/PROJECT.md.template` to `.claude/PROJECT.md` and fill every placeholder. All project and stack specifics live there. The agent files stay generic; do not put project-specific instructions in them.
 6. Paste `templates/CLAUDE-dev-workflow-snippet.md` into your orchestrator instructions file (`CLAUDE.md`, or `AGENTS.md` with a pointer) and fill its placeholders. Keep it short and let skills load on demand; an always-loaded file that grows past a few hundred lines gets ignored in part.
-7. Copy `templates/PULL_REQUEST_TEMPLATE.md.template` to `.github/pull_request_template.md` and `commands/stats.md.template` to `.claude/commands/stats.md` (drop the `.template` suffix and header comments).
+7. Copy `templates/PULL_REQUEST_TEMPLATE.md.template` to `.github/pull_request_template.md` and `commands/stats.md.template` to `.claude/commands/stats.md` (drop the `.template` suffix and header comments). If the project has dependencies, also copy `templates/dependabot.yml.template` to `.github/dependabot.yml` and keep only the ecosystems it uses.
 8. Copy all of `agents/optional/` into `.claude/agents/` (drop `.template`) so the roster is available. Copying an agent wires no guard hooks and grants no tools; that stays a deliberate step (see Separation of duties).
 9. Run the loop once on a small real backlog item before trusting it: spec, red, green, review, memory update.
 

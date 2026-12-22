@@ -14,6 +14,15 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 1
 FAIL=0
 section() { printf '\n== %s ==\n' "$1"; }
+# merged_into_base BRANCH: 0 if BRANCH is an ancestor of $BASE, or if merging it into $BASE would change
+# nothing (a squash-merged or cherry-picked branch; git 2.38+ merge-tree). Sets MERGED_HOW.
+merged_into_base() {
+  MERGED_HOW=""
+  if git merge-base --is-ancestor "$1" "$BASE" 2>/dev/null; then MERGED_HOW="merged"; return 0; fi
+  local t; t=$(git merge-tree --write-tree "$BASE" "$1" 2>/dev/null) || return 1
+  [ "${t%%$'\n'*}" = "$(git rev-parse "$BASE^{tree}")" ] && { MERGED_HOW="squash-merged"; return 0; }
+  return 1
+}
 
 section "Fetch"
 BASE_BRANCH="${BASE_BRANCH:-main}"
@@ -52,10 +61,12 @@ for wt in .claude/worktrees/agent-*; do
     fi
   done < <(git -C "$wt" status --porcelain --untracked-files=all 2>/dev/null)
   note=""; [ "$landed" -gt 0 ] && note=" [$landed file(s) already on the base]"
-  if git merge-base --is-ancestor "$br" "$BASE" 2>/dev/null && [ -z "$dirty" ]; then
+  if merged_into_base "$br" && [ -z "$dirty" ]; then
+    note="$note [$MERGED_HOW]"
+    DEL=-d; [ "$MERGED_HOW" = squash-merged ] && DEL=-D   # -d refuses a squash-merged branch; its content is verified on the base
     if [ $APPLY -eq 1 ]; then
       # --force only because the dirty check above already passed (untracked node_modules and files already on the base are the allowed leftovers)
-      if git worktree remove --force "$wt" 2>/dev/null && git branch -d "$br" >/dev/null 2>&1; then
+      if git worktree remove --force "$wt" 2>/dev/null && git branch "$DEL" "$br" >/dev/null 2>&1; then
         echo "removed  $wt ($br)$note"
       else
         echo "FAILED to remove  $wt ($br)"; FAIL=1; KEPT=$((KEPT+1)); REMOVED=$((REMOVED-1))
@@ -83,11 +94,12 @@ while IFS= read -r ob; do
   [ "$ob" = "$CUR" ] && continue
   git worktree list --porcelain | grep -q "^branch refs/heads/$ob\$" && continue
   ORPH=$((ORPH+1))
-  if git merge-base --is-ancestor "$ob" "$BASE" 2>/dev/null; then
+  if merged_into_base "$ob"; then
+    DEL=-d; [ "$MERGED_HOW" = squash-merged ] && DEL=-D
     if [ $APPLY -eq 1 ]; then
-      git branch -d "$ob" >/dev/null 2>&1 && echo "deleted merged branch  $ob" || { echo "FAILED to delete  $ob"; FAIL=1; }
+      git branch "$DEL" "$ob" >/dev/null 2>&1 && echo "deleted $MERGED_HOW branch  $ob" || { echo "FAILED to delete  $ob"; FAIL=1; }
     else
-      echo "would delete merged branch  $ob"
+      echo "would delete $MERGED_HOW branch  $ob"
     fi
   else
     echo "KEEP branch $ob ($(git rev-list --count "$BASE..$ob") commit(s) ahead, $(git cherry "$BASE" "$ob" | grep -c '^+') not patch-equivalent on $BASE, last commit $(git log -1 --format=%cs "$ob"))"

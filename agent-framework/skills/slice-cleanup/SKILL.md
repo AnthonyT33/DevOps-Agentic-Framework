@@ -1,10 +1,11 @@
 ---
 name: slice-cleanup
-description: End-of-slice cleanup the orchestrator runs after a slice's PR is merged and before asking the owner to /clear. Removes merged agent worktrees, runs the usage sweep, brings the tracker, memory and branch up to date, then ends with a ready-to-paste prompt for the next session. Use when a PR is merged, the owner says "merge", "wrap up" or "clean up", or before asking for /clear.
+description: End-of-slice cleanup the orchestrator runs after a slice's PR is merged and before asking the owner to /clear. Removes merged (including squash-merged) agent worktrees, runs the usage sweep, brings the tracker, memory and branch up to date, then ends with a ready-to-paste prompt for the next session. Use when a PR is merged, the owner says "merge", "wrap up" or "clean up", or before asking for /clear.
 ---
 
 Run this yourself, in order, as the last act of a slice. Do not ask the owner for permission for any step
-marked (auto). The only thing that ends the turn is the next-session prompt in step 8.
+marked (auto). The only thing that ends the turn is the next-session prompt in step 8, followed by the push
+notification in step 9.
 
 Project-specific values (which issue is the tracker, the base branch, the designated branch, where state lives)
 come from `CLAUDE.md` ("Where state lives") and `.claude/PROJECT.md`. This skill names none of them.
@@ -20,8 +21,11 @@ come from `CLAUDE.md` ("Where state lives") and `.claude/PROJECT.md`. This skill
    `origin/<base>` and which have no uncommitted changes (an untracked `node_modules` and files byte-identical to
    the base are ignored), plus local `worktree-agent-*` branches with no worktree that are fully merged. Never
    delete a worktree or branch it marks KEEP: report each one (path, commits ahead, uncommitted files) to the
-   owner and let them decide. A squash-merged or cherry-picked branch shows as KEEP; verify its content is on the
-   base branch before suggesting its removal.
+   owner and let them decide. A squash-merged branch is not an ancestor of the base, so the script also tests
+   whether merging it into the base would change nothing (`git merge-tree --write-tree`, git 2.38 or later) and
+   removes it as `squash-merged` when so; a cherry-picked branch is caught the same way. A branch whose
+   squash commit was later edited on the base can still show as KEEP: verify its content is on the base before
+   suggesting its removal.
    Subagent worktrees are where `test-writer` and `implementer` output lands, because they cannot write the
    shared checkout. When you integrate a worktree's output (apply its `git diff HEAD --binary` to the shared
    checkout, copy its untracked files, re-run the checks there, commit), reset that worktree at once with
@@ -69,10 +73,13 @@ come from `CLAUDE.md` ("Where state lives") and `.claude/PROJECT.md`. This skill
      or a one-off instruction for it. Do not list open owner items, deferred issues or lessons from this slice (the next
      session reads the issues), and do not repeat standing rules (they belong in `.claude/memory/session-start.md`,
      which the SessionStart hook prints; add them there once, with a memory id),
-   - the first move (read the latest merged PR's `## Next slice` and the open issues, then the `CLAUDE.md` session
-     checklist, then dispatch the first agent) and one state line: base branch commit, and any KEPT worktrees or
+   - the first move (check the framework version as the dev-workflow-loop skill describes, read the latest merged
+     PR's `## Next slice` and the open issues, then the `CLAUDE.md` session checklist, then dispatch the first agent) and one state line: base branch commit, and any KEPT worktrees or
      branches awaiting the owner. Open PRs and branches can be read from git.
    If you catch yourself pasting a rule that appeared in an earlier hand-off prompt, move it to the digest instead.
+9. **Notify** (auto). Once the script prints `READY` and the prompt is written, send one `PushNotification` (under
+   200 characters): cleanup is done and the next-session prompt is ready to paste after `/clear`. This is the
+   second of the slice's two notifications (the first was the PR opening); send no other.
 
 A hook cannot do this for you: hooks run shell commands on events, they cannot edit issues, judge whether a
 worktree has unmerged work, or write the hand-off prompt. A `Stop` hook that flags uncommitted or unpushed work is

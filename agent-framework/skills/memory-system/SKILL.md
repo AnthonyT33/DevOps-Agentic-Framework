@@ -211,7 +211,11 @@ this section only covers how it plugs into *this* project's loop.
   this as a reasonable follow-up once the store saw enough concurrent
   contribution to warrant it. Still do the manual `git pull` + diff check
   before merging regardless — CI catches a bad merge after the fact, not
-  before you've already opened it. Follow that repo's own
+  before you've already opened it. **A separate agent reviews and merges
+  PRs in the shared-memory repo every hour.** After opening a PR there,
+  subscribe to it (`subscribe_pr_activity`) so that agent's comments and
+  conflict notices reach you, answer them on the PR branch, and never merge
+  it yourself; unsubscribe when it is merged or closed. Follow that repo's own
   `CONTRIBUTING.md`/`AGENTS.md` for the current, authoritative version of
   this workflow if it and this summary ever disagree — it's the source of
   truth, this is a pointer to it.

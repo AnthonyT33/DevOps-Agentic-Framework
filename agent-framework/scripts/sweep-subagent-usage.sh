@@ -6,9 +6,11 @@
 #
 # Usage: sweep-subagent-usage.sh [--all | --session-id ID] [--projects-dir DIR]
 # Defaults: $CLAUDE_CODE_SESSION_ID and ~/.claude/projects.
-# --all sweeps every session's subagents under the projects dir. Use it at slice end: a session's id
-# can change mid-slice (a resume or restart), and the id in $CLAUDE_CODE_SESSION_ID then misses the
-# subagents dispatched under the earlier id. Idempotent, so sweeping old sessions again is harmless.
+# --all sweeps every session of THIS project: its transcript folder under the projects dir, and the folders
+# of sessions started in its .claude/worktrees. Never other projects', whose usage would land in this log
+# and make the sweep take many minutes. Use it at slice end: a session's id can change mid-slice (a resume
+# or restart), and the id in $CLAUDE_CODE_SESSION_ID then misses the subagents dispatched under the earlier
+# id. Idempotent, so sweeping old sessions again is harmless.
 
 set -u
 
@@ -47,16 +49,30 @@ USAGE_JQ="$(dirname "${BASH_SOURCE[0]}")/transcript-usage.jq"
 
 SESSION_DIRS=()
 if [ "$ALL" -eq 1 ]; then
+  # Claude Code names a project's transcript folder after its path, every other character turned into "-".
+  # The first worktree listed is the main checkout, so this works from inside a linked worktree too.
+  SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  ROOT=$(git -C "$SCRIPT_DIR" worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')
+  [ -n "$ROOT" ] || ROOT=$(dirname "$SCRIPT_DIR")
+  command -v cygpath >/dev/null 2>&1 && ROOT=$(cygpath -m "$ROOT")
+  KEY=$(printf '%s' "$ROOT" | sed 's/[^A-Za-z0-9]/-/g')
+  shopt -s nocasematch # a Windows drive letter's case varies
   for d in "$PROJECTS_DIR"/*/*/subagents; do
-    [ -d "$d" ] && SESSION_DIRS+=("$d")
+    [ -d "$d" ] || continue
+    project=${d%/*/subagents}
+    case "${project##*/}" in
+      "$KEY" | "$KEY"--claude-worktrees-*) SESSION_DIRS+=("$d") ;;
+    esac
   done
+  shopt -u nocasematch
 else
   for d in "$PROJECTS_DIR"/*/"$SESSION_ID"/subagents; do
     [ -d "$d" ] && SESSION_DIRS+=("$d")
   done
 fi
 if [ ${#SESSION_DIRS[@]} -eq 0 ]; then
-  echo "sweep-subagent-usage: no subagents directory for ${SESSION_ID:-any session} under $PROJECTS_DIR" >&2
+  [ "$ALL" -eq 1 ] && SESSION_ID=""
+  echo "sweep-subagent-usage: no subagents directory for ${SESSION_ID:-this project} under $PROJECTS_DIR" >&2
   exit 1
 fi
 

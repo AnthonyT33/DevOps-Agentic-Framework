@@ -16,7 +16,7 @@ The files are written for Claude Code's file layout (`.claude/agents/`, `.claude
 | `skills/dev-workflow-loop/` | The orchestrator's loop, model escalation, and usage accounting. `SKILL.md` is the short operating text; `reference.md` holds the rationale (dispatch-splitting, token accounting, "Why this shape", pin rules) and is read on demand. |
 | `skills/memory-system/` | Project-local vs shared memory: what each holds, the pre-flight search routine, who writes. |
 | `skills/right-sizing-files/` | When a growing file should actually be split. |
-| `skills/slice-cleanup/` | End-of-slice cleanup (squash-merged worktrees included) and hand-off, with a push notification when the next-session prompt is ready. |
+| `skills/slice-cleanup/` | End-of-slice cleanup (deletes every worktree whose work is all on the base, squash merges included) and hand-off, with a push notification when the next-session prompt is ready. |
 | `scripts/` | Hook scripts and orchestrator helpers (see the table below). |
 | `commands/stats.md.template` | A `/stats` slash command for loop progress and token usage. |
 | `templates/` | `PROJECT.md` skeleton, orchestrator `CLAUDE.md` snippets, PR template. |

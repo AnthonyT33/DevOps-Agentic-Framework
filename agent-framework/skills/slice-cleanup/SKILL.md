@@ -1,6 +1,6 @@
 ---
 name: slice-cleanup
-description: End-of-slice cleanup the orchestrator runs after a slice's PR is merged and before asking the owner to /clear. Removes merged (including squash-merged) agent worktrees, runs the usage sweep, brings the tracker, memory and branch up to date, then ends with a ready-to-paste prompt for the next session. Use when a PR is merged, the owner says "merge", "wrap up" or "clean up", or before asking for /clear.
+description: End-of-slice cleanup the orchestrator runs after a slice's PR is merged and before asking the owner to /clear. Removes every worktree whose work is all on the base branch, runs the usage sweep, brings the tracker, memory and branch up to date, then ends with a ready-to-paste prompt for the next session. Use when a PR is merged, the owner says "merge", "wrap up" or "clean up", or before asking for /clear.
 ---
 
 Run this yourself, in order, as the last act of a slice. Do not ask the owner for permission for any step
@@ -17,20 +17,27 @@ come from `CLAUDE.md` ("Where state lives") and `.claude/PROJECT.md`. This skill
    A merged PR is finished; follow-up work starts from the new base. Push it
    (`git push -u origin <designated-branch>`) so the remote branch is not behind.
 3. **Worktrees** (auto). Run `scripts/slice-cleanup.sh` (dry run), read the list, then
-   `scripts/slice-cleanup.sh --apply`. It removes only agent worktrees whose branch is fully merged into
-   `origin/<base>` and which have no uncommitted changes (an untracked `node_modules` and files byte-identical to
-   the base are ignored), plus local `worktree-agent-*` branches with no worktree that are fully merged. Never
-   delete a worktree or branch it marks KEEP: report each one (path, commits ahead, uncommitted files) to the
-   owner and let them decide. A squash-merged branch is not an ancestor of the base, so the script also tests
-   whether merging it into the base would change nothing (`git merge-tree --write-tree`, git 2.38 or later) and
-   removes it as `squash-merged` when so; a cherry-picked branch is caught the same way. A branch whose
-   squash commit was later edited on the base can still show as KEEP: verify its content is on the base before
-   suggesting its removal.
+   `scripts/slice-cleanup.sh --apply`. Standing owner rule: **a worktree whose work is all on the base is deleted,
+   without asking**, wherever it is and however it got there. The script checks every linked worktree (not only
+   `agent-*`), including detached ones, and removes it with its local branch when every commit is on the base
+   (an ancestor; a squash merge or cherry-pick that would change nothing; or part of the head of a pull request
+   merged into the base, so work superseded before the squash counts) and every uncommitted file is too.
+   `node_modules` is ignored. A lock left by a process that has exited is released. Deleted directories are pruned.
+   What can still remain, and what to do about each:
+   - **Commits not on the base** (never pushed, or their PR not merged): land them or ask the owner to discard them.
+   - **Uncommitted work not on the base:** the same. If you edited a subagent's output before committing it, the
+     files differ: check them against the base, and if nothing is missing, reset the worktree
+     (`git -C <wt> checkout -- . && git -C <wt> clean -fdq -e node_modules`) and re-run.
+   - **Locked by a live process:** stop the finished agent, or `git worktree unlock <wt>`, and re-run.
+   - **No `gh` or no network:** a squash-merged branch with later edits cannot be shown to be merged. Re-run where
+     `gh` works.
+   If you confirm by some other means that everything in a KEPT worktree is on the base, delete it; do not ask.
+   Report to the owner only what holds work that is not on the base. Ignored files in a removed worktree (build
+   output, caches, local env files) go with it.
    Subagent worktrees are where `test-writer` and `implementer` output lands, because they cannot write the
    shared checkout. When you integrate a worktree's output (apply its `git diff HEAD --binary` to the shared
-   checkout, copy its untracked files, re-run the checks there, commit), reset that worktree at once with
-   `git -C <wt> checkout -- . && git -C <wt> clean -fdq -e node_modules`, so this step can remove it. A worktree
-   still KEEP after that holds work you have not landed.
+   checkout, copy its untracked files, re-run the checks there, commit), reset that worktree at once with the
+   command above, so this step can remove it.
 4. **Usage sweep** (auto). The script runs `scripts/sweep-subagent-usage.sh --all`. Do it before `/clear`: a clear
    mints a new session id and the transcripts can no longer be found. `--all` matters even without a clear: a
    session's id can change mid-slice (a resume or restart), and a sweep keyed to the current id silently logs

@@ -6,7 +6,7 @@
 #
 # Usage: sweep-subagent-usage.sh [--all | --session-id ID] [--projects-dir DIR]
 # Defaults: $CLAUDE_CODE_SESSION_ID and ~/.claude/projects.
-# --all sweeps every session of THIS project: its transcript folder under the projects dir, and the folders
+# --all sweeps every session of THIS project: the running session, its transcript folder under the projects dir, and the folders
 # of sessions started in its .claude/worktrees. Never other projects', whose usage would land in this log
 # and make the sweep take many minutes. Use it at slice end: a session's id can change mid-slice (a resume
 # or restart), and the id in $CLAUDE_CODE_SESSION_ID then misses the subagents dispatched under the earlier
@@ -62,6 +62,8 @@ if [ "$ALL" -eq 1 ]; then
     project=${d%/*/subagents}
     case "${project##*/}" in
       "$KEY" | "$KEY"--claude-worktrees-*) SESSION_DIRS+=("$d") ;;
+      # The running session is always this project's, even when it was started in a directory above the repo.
+      *) [ -n "$SESSION_ID" ] && [ "$(basename "${d%/subagents}")" = "$SESSION_ID" ] && SESSION_DIRS+=("$d") ;;
     esac
   done
   shopt -u nocasematch

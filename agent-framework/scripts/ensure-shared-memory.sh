@@ -56,12 +56,16 @@ fi
 # shared-memory advancing mid-session) so a real gap gets shown
 # once, not once here plus once more on the very next dispatch.
 check_agent_framework_version() {
-  local remote_version_file="$SHARED_MEMORY_DIR/VERSION"
   [ -f "$LOCAL_VERSION_FILE" ] || return 0
-  [ -f "$remote_version_file" ] || return 0
   local local_version remote_version last_shown
+  # Compare against origin/main, never the clone's checked-out branch (a
+  # side branch is a version behind). Best-effort fetch, soft-fail.
+  timeout 20 git -C "$SHARED_MEMORY_DIR" fetch -q origin main > /dev/null 2>&1 || true
+  remote_version=$(git -C "$SHARED_MEMORY_DIR" show origin/main:VERSION 2>/dev/null | tr -d '[:space:]')
+  if [ -z "$remote_version" ] && [ -f "$SHARED_MEMORY_DIR/VERSION" ]; then
+    remote_version=$(tr -d '[:space:]' < "$SHARED_MEMORY_DIR/VERSION")
+  fi
   local_version=$(tr -d '[:space:]' < "$LOCAL_VERSION_FILE")
-  remote_version=$(tr -d '[:space:]' < "$remote_version_file")
   [ -n "$local_version" ] && [ -n "$remote_version" ] || return 0
   [ "$local_version" = "$remote_version" ] && return 0
   last_shown=""

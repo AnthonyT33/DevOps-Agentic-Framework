@@ -92,8 +92,9 @@ If your stack has its own write-authority mechanics (a migration tool, an IaC ap
   or the owner asks. At most one `deferred` issue per feature and one
   hardening-only slice in four.
 - **Starting a session:** check the framework version first (compare the
-  shared-memory clone's `VERSION` with `.claude/AGENT_FRAMEWORK_VERSION`, after a
-  `git pull`; the dev-workflow-loop skill has the steps). If the owner names a slice, start there; otherwise
+  shared-memory clone's `origin/main:VERSION` with `.claude/AGENT_FRAMEWORK_VERSION`,
+  after a `git fetch origin main`, never the clone's checked-out branch; the
+  dev-workflow-loop skill has the steps). If the owner names a slice, start there; otherwise
   read the latest merged PR's `## Next slice`, then open issues (`owner-action`
   first). Search issues, PRs and branches for the same item before dispatching
   `architect`.

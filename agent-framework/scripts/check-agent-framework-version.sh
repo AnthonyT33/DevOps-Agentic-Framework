@@ -9,11 +9,13 @@
 # backlog item (or several) can span shared-memory advancing
 # mid-session, and SessionStart only fires once. Deliberately NOT a
 # `git pull` on every dispatch -- that would make every single subagent
-# call pay a network round-trip. Instead this reads the LOCAL shared-memory
-# clone's VERSION file exactly as ensure-shared-memory.sh left it; if that
-# clone itself is stale (never re-pulled this session), this can't see
-# past that -- `git -C shared-memory pull` manually for a truly
-# live comparison.
+# call pay a network round-trip. Instead this reads `origin/main:VERSION`
+# from the LOCAL shared-memory clone as ensure-shared-memory.sh last fetched
+# it (never the clone's checked-out branch, which may be a side branch a
+# version behind); only if that ref is missing does it fall back to the
+# working-tree VERSION file. If the clone was never fetched this session,
+# this can't see past that -- `git -C shared-memory fetch origin main`
+# manually for a truly live comparison.
 #
 # Prints at most once per distinct remote version (tracked in a local
 # marker file shared with ensure-shared-memory.sh's own check), not once
@@ -41,17 +43,18 @@ if ! git -C "$SHARED_MEMORY_DIR" rev-parse HEAD > /dev/null 2>&1 \
   SHARED_MEMORY_DIR="${HOME:-}/shared-memory"
 fi
 
-remote_version_file="$SHARED_MEMORY_DIR/VERSION"
+# Prefer origin/main's VERSION (as last fetched); fall back to the file.
+remote_version=$(git -C "$SHARED_MEMORY_DIR" show origin/main:VERSION 2>/dev/null | tr -d '[:space:]')
+if [ -z "$remote_version" ] && [ -f "$SHARED_MEMORY_DIR/VERSION" ]; then
+  remote_version=$(tr -d '[:space:]' < "$SHARED_MEMORY_DIR/VERSION")
+fi
 
-# Silently no-op if either file is missing: an older project that
+# Silently no-op if either version is missing: an older project that
 # predates this check, a shared-memory clone that failed (already
 # warned about by ensure-shared-memory.sh), or a fresh clone still in
 # progress. This is advisory, not a substitute for those other checks.
 [ -f "$LOCAL_VERSION_FILE" ] || exit 0
-[ -f "$remote_version_file" ] || exit 0
-
 local_version=$(tr -d '[:space:]' < "$LOCAL_VERSION_FILE")
-remote_version=$(tr -d '[:space:]' < "$remote_version_file")
 [ -n "$local_version" ] && [ -n "$remote_version" ] || exit 0
 [ "$local_version" = "$remote_version" ] && exit 0
 

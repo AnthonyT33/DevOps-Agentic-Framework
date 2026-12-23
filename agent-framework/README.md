@@ -30,8 +30,8 @@ The files are written for Claude Code's file layout (`.claude/agents/`, `.claude
 | `block-subagent-push.sh` | PreToolUse hook (`Bash`) | Blocks implementer/test-writer from pushing to the shared branch. |
 | `restrict-architect-writes.sh` | PreToolUse hook (`Write\|Edit`) | Confines architect writes to markdown under `docs/specs/`. |
 | `check-dispatch-neutrality.sh` | PreToolUse hook (`Task\|Agent`) | Blocks reviewer prompts that prime the expected verdict. |
-| `check-agent-framework-version.sh` | PreToolUse hook (`Task\|Agent`) | Advisory version-drift note before dispatches. |
-| `ensure-shared-memory.sh` | SessionStart hook | Clones the shared memory store if missing. Set `SHARED_MEMORY_URL` and optionally `SHARED_MEMORY_DIR`. |
+| `check-agent-framework-version.sh` | PreToolUse hook (`Task\|Agent`) | Advisory version-drift note before dispatches; compares against the clone's `origin/main` as last fetched, not its checked-out branch. |
+| `ensure-shared-memory.sh` | SessionStart hook | Clones the shared memory store if missing, and fetches `origin/main` for the version-drift note. Set `SHARED_MEMORY_URL` and optionally `SHARED_MEMORY_DIR`. |
 | `session-start-digest.sh` | SessionStart hook | Prints a short must-know digest from memory. |
 | `log-dispatch-usage.sh` | SubagentStop hook | Logs role and timing per dispatch. |
 | `log-dispatch-usage-foreground.sh` | PostToolUse hook (`Task\|Agent`) | Captures real token usage for foreground dispatches. |

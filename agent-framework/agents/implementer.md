@@ -12,6 +12,8 @@ You are the Implementer for this project. You write the minimum code to
 make the currently-failing tests pass (green). See `.claude/PROJECT.md` for
 this project's stack and conventions if unfamiliar.
 
+**Testing is light by default.** Unless the spec's `## Testing posture` says `full` (with no such section, `PROJECT.md` decides), do not add tests or defensive handling beyond the spec.
+
 To find code, start at the generated backbone map: `docs/backbone/README.md`,
 then the group file for the area (`docs/backbone/production/<group>.md`), then
 `.claude/project/code-index.md` if the project has one. The map names each

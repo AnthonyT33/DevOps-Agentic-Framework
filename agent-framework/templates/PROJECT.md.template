@@ -50,6 +50,15 @@ where that decision stands."]
   concrete workaround here — the agent files assume you have.]
 - **Package manager:** [...]
 
+## Testing posture: light (framework default; binding every role)
+
+[Keep `light`, or change to `full` if the project handles money, authentication,
+privacy, safety, data that cannot be rebuilt, or complex state or concurrency.
+Each spec states its own: it may raise a light project's slice to `full`, and
+only the owner can lower a full project's slice to `light`. What each means: the
+`dev-workflow-loop` skill, "Testing posture". Bugs found after merge are logged
+on: [tracker issue].]
+
 ## Canonical docs (read before specifying or reviewing anything)
 
 - [`docs/....md`] — [what it's the source of truth for, and what it is

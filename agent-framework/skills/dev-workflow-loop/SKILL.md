@@ -32,6 +32,21 @@ The owner names a slice, or the orchestrator chooses the next one from the proje
 - At slice end: open the PR, send notification 1, subscribe to it (`subscribe_pr_activity`; review, CI and merge events then arrive without polling, so do not poll or sleep), write the memory entry, answer review and CI events, and when the PR is merged run the `slice-cleanup` skill (merged worktrees, including squash-merged ones, usage sweep, tracker and memory, next-session prompt), then send notification 2 and ask for a context clear. Do not ask whether to continue if another slice is already queued in the tracker; say which one comes next.
 - **Scheduled follow-ups fire into this session.** When you schedule anything (`send_later`, a scheduled task, a wakeup, a recurring check), bind it to the current session. Do not create a task that starts a new session, and do not target another session, unless the owner says so in terms. The owner starts new sessions themselves.
 
+## Testing posture: light by default
+
+Every spec states `## Testing posture`: `light` or `full`, with a one-line reason. The spec author decides it, not the orchestrator. It starts from `.claude/PROJECT.md`'s posture, **light** if that names none. It is separate from the review tier: a light-testing slice still gets a `standard` review unless the tier says otherwise.
+
+**Light** caps spec, test and review depth and overrides this skill's and the agents' defaults on edge cases, pins and hardening. State the posture in each dispatch.
+
+- **Spec:** acceptance criteria for the main behaviours, plus error or edge cases that are likely with real input (missing or partial data, a source that changed shape). Other cases get one line each under "Deferred hardening".
+- **Tests:** about one per AC, on core paths: calculations, data rules, permissions. No property-based or mutation suites, no one-test-per-mutant, no pins unless the spec asks.
+- **Review:** unchanged in depth and independence; it is what catches breakage. Only the request for more tests narrows: ask for one where a real bug could slip through a core path. A finding of real breakage gets a red test first.
+- **Escape log:** every bug found after merge is recorded on one tracker issue: the slice, and whether a test would have caught it. Without this, nobody can tell whether light testing is costing quality.
+
+**Full** is for sensitive or complex work: money, authentication or authorization, privacy, safety, data that cannot be rebuilt, complex state or concurrency, or when the owner asks. Set it for the whole project in `PROJECT.md`, or for one slice in its spec. A light project's slice that touches one of these, or might, is specced `full`. In a full project only the owner can make a slice light; quote their words in the architect's brief.
+
+Origin: in one analytics project, over 38 light slices the test-writer used 23% of subagent tokens, against 36% and 46% in two full-testing projects (different products, so a rough guide). Review found 12 real breakages before merge. Bugs found after merge had not been logged, which is why the escape log is required.
+
 ## The loop
 
 For any backlog item that changes behavior, follow this loop and do not skip steps:

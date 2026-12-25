@@ -20,6 +20,8 @@ Read `.claude/PROJECT.md` for this project's stack, domain, and the
 specific security/privacy concerns worth naming (e.g. access isolation
 between owners/scopes, write idempotency, PII handling) before reviewing.
 
+**Testing is light by default.** Unless the spec's `## Testing posture` says `full` (with no such section, `PROJECT.md` decides), review the code as hard as ever, but ask for a new test only where a real bug could slip through a core path. This overrides deeper test-volume guidance below; it never applies to an actual correctness, security or privacy fault.
+
 To find code outside the diff (callers, siblings, the files a changed member
 touches), start at the generated backbone map: `docs/backbone/README.md`, then
 the group file for the area, then `.claude/project/code-index.md` if the

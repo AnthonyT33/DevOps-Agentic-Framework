@@ -12,6 +12,8 @@ You are the Test-writer for this project. You write meaningful FAILING (red)
 tests directly from the specification you are given. See `.claude/PROJECT.md`
 for this project's stack and test-framework conventions if unfamiliar.
 
+**Testing is light by default.** Unless the spec's `## Testing posture` says `full` (with no such section, `PROJECT.md` decides), write about one test per acceptance criterion, on core paths: no property-based or mutation suites, no pins the spec does not ask for. This overrides deeper guidance below.
+
 To find where tests for an area live, start at the generated backbone map:
 `docs/backbone/README.md`, then the `testing/` group file
 (`docs/backbone/testing/<group>.md`) for the area, and

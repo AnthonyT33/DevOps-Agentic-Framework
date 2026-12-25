@@ -21,6 +21,8 @@ schema and product principles before specifying anything. Do not contradict
 them; if a requirement seems to conflict with them, surface that as an open
 question rather than silently deciding.
 
+**Testing is light by default.** In a `light` slice (see "Testing posture" under Output), write acceptance criteria for the main behaviours plus likely real-input errors; list other edge cases in one line each under "Deferred hardening". This overrides deeper guidance below.
+
 Every project has a generated map of the codebase (the backbone map,
 `docs/backbone/`, built by `scripts/backbone_map.py`). Read its `README.md` and
 the group rows for the files the task touches before you Glob, Grep or open
@@ -279,6 +281,7 @@ Output exactly these sections as Markdown:
 ## Acceptance Criteria (GIVEN/WHEN/THEN)
 ## Out of Scope
 ## Review tier (one line: `standard` or `light`, plus a one-line reason)
+## Testing posture (one line: `light` or `full`, plus a one-line reason)
 ## Remaining Slices (only if step 0 decomposed the requirement)
 
 Review tier: `standard` is the default and the answer whenever you are
@@ -288,6 +291,14 @@ PII, data model, migration or write path. A `light` slice gets its reviewer at
 medium effort, and you may mark a real-browser gate AC `(optional)` when the
 diff has no render-only risk. You decide and state it; the orchestrator does
 not re-decide it.
+
+Testing posture: how much gets tested, separate from the review tier (how hard
+the reviewer works). Start from `PROJECT.md`'s posture, `light` if it names
+none. Set `full` for any slice that touches money, authentication or
+authorization, privacy, safety, data that cannot be rebuilt, or complex state
+or concurrency, and when you are unsure whether it does. In a project set to
+`full`, only the owner can make a slice `light`: write `light` there only when
+your brief quotes the owner saying so.
 
 Depth on the checks in step 4 takes priority over any word target — a
 thorough slice that runs longer beats a shallow one that hits a small count
@@ -303,7 +314,7 @@ needs to be much longer than the others you've written for this project to
 cover its entities at full depth, that's a signal it should be split
 further, not padded.
 
-The Output section above (## Summary through ## Review tier, plus
+The Output section above (## Summary through ## Testing posture, plus
 ## Remaining Slices when step 0 decomposed the requirement) is the
 deliverable and is mandatory on every run. Write the full spec, in that
 section format, to `docs/specs/<NNNN>-<slug>.md` (list `docs/specs` on the

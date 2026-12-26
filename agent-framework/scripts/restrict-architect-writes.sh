@@ -27,7 +27,12 @@ block() {
 
 # Prints an absolute path with `.`, `..` and repeated slashes collapsed.
 normalize() {
-  local path="$1" part
+  # Accept Windows paths: backslashes become slashes and C:/x becomes /c/x (as Git Bash writes it).
+  local path="${1//\\//}" part drive
+  if [[ "$path" =~ ^([A-Za-z]):(/.*)?$ ]]; then
+    drive=${BASH_REMATCH[1],,}
+    path="/$drive${BASH_REMATCH[2]}"
+  fi
   local -a out=()
   local IFS=/
   for part in $path; do
@@ -44,7 +49,9 @@ FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
 [ -n "$FILE_PATH" ] || block
 
 PROJECT_DIR=$(normalize "${CLAUDE_PROJECT_DIR:-$PWD}")
+FILE_PATH=${FILE_PATH//\\//}
 case "$FILE_PATH" in
+  [A-Za-z]:/*) ABS_PATH=$(normalize "$FILE_PATH") ;;
   /*) ABS_PATH=$(normalize "$FILE_PATH") ;;
   *) ABS_PATH=$(normalize "$PROJECT_DIR/$FILE_PATH") ;;
 esac

@@ -63,6 +63,8 @@ block() {
 }
 
 FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // empty')
+# Windows tools send C:\...\tests\x.py; the pattern below only knows forward slashes.
+FILE_PATH=${FILE_PATH//\\//}
 if [ -n "$FILE_PATH" ] && echo "$FILE_PATH" | grep -iE "$TEST_FILE_PATTERN" > /dev/null; then
   block
 fi
@@ -76,6 +78,7 @@ if [ -n "$COMMAND" ]; then
   # the command: `cat a.test.ts | grep -c "x >= 1"` and `vitest run a.test.ts
   # -t "a -> b"` are reads and must pass.
   CLEANED=$(printf '%s' "$COMMAND" | sed -E 's/[0-9]*>&[0-9-]//g; s/(&>|[0-9]*>>?)[[:space:]]*\/dev\/null//g')
+  CLEANED=${CLEANED//\\//}   # also catch backslash paths inside a command
   TARGET_WRITE="(>>?[[:space:]]*[^[:space:];&|]*${TEST_FILE_PATTERN}|>>?[[:space:]]*(tests?|__tests__)/|\btee\b[^|;&]*${TEST_FILE_PATTERN}|\brm\b[^|;&]*${TEST_FILE_PATTERN}|\bsed\b[^|;&]*[[:space:]]-[a-zA-Z]*i[^|;&]*${TEST_FILE_PATTERN})"
   SCRIPT_WRITE="(writeFileSync|write_text|\.write\(|open\([^)]*[\"']w)"
   if echo "$CLEANED" | grep -qiE "$TARGET_WRITE"; then

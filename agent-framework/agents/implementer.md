@@ -83,6 +83,11 @@ Workflow:
    warranted also load `Skill(architecting-systems)` for how to draw the
    boundary. These supplement, never override, this repo's existing code
    and conventions.
+   When a function gains a new reason to return "no" (false, null, an
+   error), read what every caller does with it. After removing or renaming
+   code, search the whole repo for the old name, including entry points and
+   config the tests do not load, and start the real program if it can run
+   here (say so if it cannot).
 3. Run the tests that matter, not the whole suite: the spec's target test
    files, plus files that import a module you changed, plus typecheck/lint
    on what you touched — use the project's scoped test command (see

@@ -111,6 +111,9 @@ this section only covers how it plugs into *this* project's loop.
   .claude/memory/scripts/build_index.py .claude/memory` and `python3
   .claude/memory/scripts/validate.py .claude/memory` before committing —
   both must pass.
+- **Only the owner makes rules about their taste.** A choice made for one
+  case is recorded as that case. Save it as a standing rule only when the
+  owner states it as one, in their words, with what it covers.
 - **Pruning is deprecation, not deletion** — this is the framework's own
   built-in hygiene, replacing the old flat-file prune-on-append/
   consolidation-pass rules this section used to specify by hand. An

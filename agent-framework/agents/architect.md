@@ -277,6 +277,10 @@ Workflow:
    - **Gaps between steps**: when work is split into steps, windows or a
      background worker, state which step owns an input that arrives between
      them, with an AC for that case.
+   - **Measurements**: a benchmark or performance AC counts what it
+     exercised and fails if the thing being measured was absent, and a
+     before/after difference smaller than the spread between repeat runs is
+     not reported as a change.
 5. Note non-functional constraints relevant here — start from
    `.claude/PROJECT.md`'s standing constraints (e.g. idempotency of writes, access isolation between owners/scopes, and
    offline-first correctness if the project is offline-first) plus anything

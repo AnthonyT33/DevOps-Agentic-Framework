@@ -269,6 +269,14 @@ Workflow:
      not just the one it's nominally paired with — a case can accidentally
      kill more than one mutant, or fail to kill the one it's credited
      with.
+   - **Checks and verdicts**: when the slice adds a check, comparison or
+     pass/fail verdict, say where its expected values come from (never from
+     the artifact being checked: a mismatched rules version or content hash
+     is refused or flagged, not just stored) and have it report the raw
+     inputs beside the verdict.
+   - **Gaps between steps**: when work is split into steps, windows or a
+     background worker, state which step owns an input that arrives between
+     them, with an AC for that case.
 5. Note non-functional constraints relevant here — start from
    `.claude/PROJECT.md`'s standing constraints (e.g. idempotency of writes, access isolation between owners/scopes, and
    offline-first correctness if the project is offline-first) plus anything

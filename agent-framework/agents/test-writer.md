@@ -92,6 +92,16 @@ Workflow:
    test whose assertion never actually reddens against the exact mistake it
    claims to catch is a false sense of coverage, not because it needs to be
    done the slow way.
+5.6. A new test that already passes at red (a guard for unchanged behaviour)
+   must be seen to fail once: break the behaviour in a stub or temporary edit,
+   run it, revert. Likewise when a field joins a hash, checksum or comparison,
+   change only that field and see the check report it. A one-off check, not a
+   committed mutation suite, so it applies under light testing too.
+5.7. A check never takes its expected parameters (sizes, versions, hashes)
+   from the artifact it is checking. When work runs in steps or windows, test
+   an input that arrives in the gap between them. A test that can fail
+   intermittently saves its evidence (both outputs, the first difference)
+   somewhere that outlives the run.
 6. When a dispatch spans multiple files or multiple named fixes (e.g.
    several reviewer findings being addressed at once), commit (in your own
    worktree branch — see below) after EACH file/fix is red-confirmed —
